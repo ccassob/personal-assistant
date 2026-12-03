@@ -108,6 +108,8 @@ public class ChangePasswordControllerTests : IClassFixture<PersonalAssistantApiF
 
         _factory.GetAll<SecurityEvent>().OrderBy(e => e.Id).Select(e => e.Type)
             .Should().Equal(SecurityEventType.PasswordChangeFailed, SecurityEventType.PasswordChanged);
+        // Without a display name the email stands in for it.
+        _factory.GetAll<SecurityEvent>().Should().OnlyContain(e => e.UserName == Email && e.Email == Email);
     }
 
     [Fact]

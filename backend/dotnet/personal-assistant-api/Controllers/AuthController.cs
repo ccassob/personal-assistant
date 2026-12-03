@@ -206,7 +206,7 @@ public class AuthController(
             .OrderByDescending(e => e.OccurredAt)
             .ThenByDescending(e => e.Id)
             .Take(SecurityEventLimit)
-            .Select(e => new { e.Id, e.Type, e.OccurredAt, e.IpAddress, e.UserAgent })
+            .Select(e => new { e.Id, e.UserName, e.Email, e.Type, e.OccurredAt, e.IpAddress, e.UserAgent })
             .ToListAsync();
 
         return Ok(events);

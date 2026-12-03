@@ -14,6 +14,8 @@ public class SecurityEvent
 {
     public int Id { get; set; }
     public string UserId { get; set; } = "";
+    public string? UserName { get; set; }      // display name at the time of the event
+    public string? Email { get; set; }         // email at the time of the event
     public string Type { get; set; } = "";     // one of SecurityEventType
     public DateTime OccurredAt { get; set; }   // UTC
     public string? IpAddress { get; set; }     // as reported by the proxies, informative only

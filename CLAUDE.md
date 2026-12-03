@@ -48,7 +48,7 @@ All user-owned entities carry a `UserId` string (FK to ASP.NET Identity `AspNetU
 | `CreditCardCategoryLimit` | CreditCardCategoryId (FK), Month, Year, Amount, UserId |
 | `CreditCardStatement` | CreditCardId (FK), FileName, BlobName, Status (Pending/…), ErrorMessage, UploadedAt, ProcessedAt?, StatementMonth?, StatementYear?, TotalAmount? |
 | `CreditCardTransaction` | StatementId (FK), CreditCardId (FK), Date (DateOnly), Description, Amount, Type (Expense/…), CreditCardCategoryId?, Notes, IsAiClassified, CreatedAt, UserId |
-| `SecurityEvent` | UserId, Type (see `SecurityEventType`), OccurredAt (UTC), IpAddress?, UserAgent? |
+| `SecurityEvent` | UserId, UserName?, Email? (snapshot at event time), Type (see `SecurityEventType`), OccurredAt (UTC), IpAddress?, UserAgent? |
 | `PushSubscription` | Endpoint, P256dh, Auth, CreatedAt, UserId — Web Push VAPID subscription |
 | `NotificationLog` | Type ("expired-transaction"/"maintenance-due"), EntityId (string), SentDate (DateOnly), UserId — dedupes push sends |
 | `Technology` | Name, Color, Icon, Notes, CategoryId (FK to TechnologyCategory, nullable), UserId |

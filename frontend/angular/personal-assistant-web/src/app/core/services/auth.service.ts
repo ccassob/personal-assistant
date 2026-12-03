@@ -16,6 +16,8 @@ interface JwtPayload {
 
 export interface SecurityEvent {
   id: number
+  userName: string | null
+  email: string | null
   type: string
   occurredAt: string
   ipAddress: string | null

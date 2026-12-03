@@ -42,6 +42,8 @@ const EVENT_TYPES: Record<string, { label: string; badge: string }> = {
               <thead>
                 <tr>
                   <th>Date</th>
+                  <th>User</th>
+                  <th>Email</th>
                   <th>Event</th>
                   <th>IP address</th>
                   <th>Browser</th>
@@ -51,13 +53,15 @@ const EVENT_TYPES: Record<string, { label: string; badge: string }> = {
                 @for (e of events; track e.id) {
                   <tr>
                     <td class="text-nowrap">{{ e.occurredAt | date:'MMM d, y, h:mm a' }}</td>
+                    <td>{{ e.userName ?? '-' }}</td>
+                    <td>{{ e.email ?? '-' }}</td>
                     <td><span class="badge" [class]="badge(e.type)">{{ label(e.type) }}</span></td>
                     <td>{{ e.ipAddress ?? '-' }}</td>
                     <td class="small text-muted text-break">{{ e.userAgent ?? '-' }}</td>
                   </tr>
                 } @empty {
                   <tr>
-                    <td colspan="4" class="text-center text-muted py-4">
+                    <td colspan="6" class="text-center text-muted py-4">
                       @if (loading) { Loading... } @else { No activity recorded yet. }
                     </td>
                   </tr>

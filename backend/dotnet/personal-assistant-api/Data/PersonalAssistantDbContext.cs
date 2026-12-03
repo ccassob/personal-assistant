@@ -57,6 +57,8 @@ public class PersonalAssistantDbContext(DbContextOptions<PersonalAssistantDbCont
         modelBuilder.Entity<SecurityEvent>(entity =>
         {
             entity.Property(e => e.Type).HasMaxLength(40);
+            entity.Property(e => e.UserName).HasMaxLength(256);
+            entity.Property(e => e.Email).HasMaxLength(256);
             entity.Property(e => e.IpAddress).HasMaxLength(45);
             entity.Property(e => e.UserAgent).HasMaxLength(300);
             // SQL Server drops the kind; restore it so the API serializes the time as UTC.

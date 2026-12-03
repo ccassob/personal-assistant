@@ -46,6 +46,8 @@ public class SecurityEventsControllerTests : IClassFixture<PersonalAssistantApiF
 
         var recorded = _factory.GetAll<SecurityEvent>().Single();
         recorded.Type.Should().Be(SecurityEventType.SignInPassword);
+        recorded.UserName.Should().Be("Ana");
+        recorded.Email.Should().Be(Email);
         recorded.IpAddress.Should().Be("203.0.113.7");
         recorded.UserAgent.Should().Be("TestBrowser");
         recorded.OccurredAt.Should().BeCloseTo(DateTime.UtcNow, TimeSpan.FromMinutes(1));

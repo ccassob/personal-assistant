@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
 using PersonalAssistant.Api.Data;
 using PersonalAssistant.Api.Models;
@@ -12,16 +13,24 @@ public class SecurityEventService(
 {
     private const int UserAgentLength = 300;
     private const int IpLength = 45;
+    private const int NameLength = 256;
     private const string AlertUrl = "/security-activity";
 
     public async Task RecordAsync(string userId, string type)
     {
         var userAgent = Truncate(accessor.HttpContext?.Request.Headers.UserAgent.ToString(), UserAgentLength);
         var newDevice = await IsNewDevice(userId, type, userAgent);
+        var email = await db.Users.Where(u => u.Id == userId).Select(u => u.Email).FirstOrDefaultAsync();
+        var displayName = await db.UserClaims
+            .Where(c => c.UserId == userId && c.ClaimType == ClaimTypes.Name)
+            .Select(c => c.ClaimValue)
+            .FirstOrDefaultAsync();
 
         db.SecurityEvents.Add(new SecurityEvent
         {
             UserId = userId,
+            UserName = Truncate(displayName ?? email, NameLength),
+            Email = Truncate(email, NameLength),
             Type = type,
             OccurredAt = DateTime.UtcNow,
             IpAddress = Truncate(ClientIp(), IpLength),
