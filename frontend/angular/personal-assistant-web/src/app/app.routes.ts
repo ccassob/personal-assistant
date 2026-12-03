@@ -30,6 +30,7 @@ export const routes: Routes = [
       { path: 'technology-dashboard', loadComponent: () => import('./views/technology-dashboard/technology-dashboard').then(m => m.TechnologyDashboard), data: { title: 'Tech Dashboard' } },
       { path: 'technology-categories', loadComponent: () => import('./views/technology-categories/technology-categories').then(m => m.TechnologyCategories), data: { title: 'Categorías de Tecnología' } },
       { path: 'technology-audio', loadComponent: () => import('./views/technology-audio/technology-audio').then(m => m.TechnologyAudio), data: { title: 'Audios de estudio' } },
+      { path: 'change-password', loadComponent: () => import('./views/change-password/change-password').then(m => m.ChangePassword), data: { title: 'Change Password' } },
       { path: 'settings', loadComponent: () => import('./views/settings/settings').then(m => m.Settings), data: { title: 'Settings' } },
     ],
   },

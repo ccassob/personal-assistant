@@ -50,6 +50,16 @@ export class AuthService {
       )
   }
 
+  getPasswordStatus() {
+    return this.http.get<{ hasPassword: boolean }>(`${API_BASE}/api/auth/password`)
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS))
+  }
+
+  changePassword(currentPassword: string, newPassword: string) {
+    return this.http.post<void>(`${API_BASE}/api/auth/password`, { currentPassword, newPassword })
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS))
+  }
+
   logout() {
     localStorage.removeItem(this.TOKEN_KEY)
     this.router.navigate(['/login'])

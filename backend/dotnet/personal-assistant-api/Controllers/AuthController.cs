@@ -25,6 +25,7 @@ public class AuthController(
     public record RegisterDto(string Email, string Password, string DisplayName);
     public record LoginDto(string Email, string Password);
     public record GoogleLoginDto(string Credential);
+    public record ChangePasswordDto(string? CurrentPassword, string NewPassword);
 
     [HttpPost("register")]
     public async Task<IActionResult> Register(RegisterDto dto)
@@ -121,6 +122,42 @@ public class AuthController(
         email = User.FindFirstValue(ClaimTypes.Email),
         name = User.FindFirstValue(ClaimTypes.Name),
     });
+
+    [Authorize]
+    [HttpGet("password")]
+    public async Task<IActionResult> PasswordStatus()
+    {
+        var user = await userManager.FindByIdAsync(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+
+        if (user is null)
+            return NotFound();
+
+        return Ok(new { hasPassword = await userManager.HasPasswordAsync(user) });
+    }
+
+    // Accounts created through Google have no password yet, so they set one without a current password.
+    [Authorize]
+    [HttpPost("password")]
+    public async Task<IActionResult> ChangePassword(ChangePasswordDto dto)
+    {
+        var user = await userManager.FindByIdAsync(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+
+        if (user is null)
+            return NotFound();
+
+        IdentityResult result;
+
+        if (await userManager.HasPasswordAsync(user))
+            result = await userManager.ChangePasswordAsync(user, dto.CurrentPassword ?? "", dto.NewPassword);
+        else
+            result = await userManager.AddPasswordAsync(user, dto.NewPassword);
+
+        // 400 rather than 401: a wrong current password does not mean the session is invalid.
+        if (!result.Succeeded)
+            return BadRequest(new { message = string.Join(" ", result.Errors.Select(e => e.Description)) });
+
+        return NoContent();
+    }
 
     private static bool IsGoogleAuthoritative(GoogleIdentity identity)
     {

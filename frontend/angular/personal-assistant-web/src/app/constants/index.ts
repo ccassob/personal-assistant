@@ -36,4 +36,5 @@ export const menuItems: MenuItemType[] = [
   { slug: 'pantry', label: 'Pantry', icon: 'fridge', url: '/pantry' },
   { slug: 'technologies', label: 'Tech Mastery', icon: 'cpu', url: '/technologies' },
   { slug: 'settings', label: 'Settings', icon: 'settings', url: '/settings' },
+  { slug: 'change-password', label: 'Change Password', icon: 'lock', url: '/change-password' },
 ]
