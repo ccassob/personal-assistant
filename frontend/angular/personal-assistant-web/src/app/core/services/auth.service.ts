@@ -14,6 +14,14 @@ interface JwtPayload {
   exp: number
 }
 
+export interface SecurityEvent {
+  id: number
+  type: string
+  occurredAt: string
+  ipAddress: string | null
+  userAgent: string | null
+}
+
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly TOKEN_KEY = 'personal_assistant_token'
@@ -57,6 +65,11 @@ export class AuthService {
 
   changePassword(currentPassword: string, newPassword: string) {
     return this.http.post<void>(`${API_BASE}/api/auth/password`, { currentPassword, newPassword })
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS))
+  }
+
+  getSecurityEvents() {
+    return this.http.get<SecurityEvent[]>(`${API_BASE}/api/auth/security-events`)
       .pipe(timeout(this.REQUEST_TIMEOUT_MS))
   }
 

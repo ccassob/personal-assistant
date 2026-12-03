@@ -1,0 +1,106 @@
+import { DatePipe } from '@angular/common'
+import { Component, OnInit } from '@angular/core'
+import { RouterLink } from '@angular/router'
+import { AuthService, SecurityEvent } from '@core/services/auth.service'
+
+const EVENT_TYPES: Record<string, { label: string; badge: string }> = {
+  'sign-in-password': { label: 'Sign-in with password', badge: 'bg-success' },
+  'sign-in-google': { label: 'Sign-in with Google', badge: 'bg-success' },
+  'sign-in-failed': { label: 'Failed sign-in', badge: 'bg-warning' },
+  'account-locked': { label: 'Account locked', badge: 'bg-danger' },
+  'password-changed': { label: 'Password changed', badge: 'bg-primary' },
+  'password-change-failed': { label: 'Failed password change', badge: 'bg-warning' },
+}
+
+@Component({
+  selector: 'app-security-activity',
+  imports: [DatePipe, RouterLink],
+  template: `
+    <div class="container-fluid">
+      <div class="row">
+        <div class="col-12">
+          <div class="page-title-box d-flex align-items-center justify-content-between">
+            <h4 class="page-title">Security Activity</h4>
+            <button class="btn btn-sm btn-outline-secondary" (click)="load()" [disabled]="loading">Refresh</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-body">
+          <p class="text-muted">
+            Your latest 50 events. To get alerts for lockouts, password changes and new browsers, enable notifications in
+            <a routerLink="/settings">Settings</a>.
+          </p>
+
+          @if (failed) {
+            <div class="alert alert-danger py-2">Could not load the activity. Try Refresh.</div>
+          }
+
+          <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Event</th>
+                  <th>IP address</th>
+                  <th>Browser</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (e of events; track e.id) {
+                  <tr>
+                    <td class="text-nowrap">{{ e.occurredAt | date:'MMM d, y, h:mm a' }}</td>
+                    <td><span class="badge" [class]="badge(e.type)">{{ label(e.type) }}</span></td>
+                    <td>{{ e.ipAddress ?? '-' }}</td>
+                    <td class="small text-muted text-break">{{ e.userAgent ?? '-' }}</td>
+                  </tr>
+                } @empty {
+                  <tr>
+                    <td colspan="4" class="text-center text-muted py-4">
+                      @if (loading) { Loading... } @else { No activity recorded yet. }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  `,
+})
+export class SecurityActivity implements OnInit {
+  events: SecurityEvent[] = []
+  loading = false
+  failed = false
+
+  constructor(private auth: AuthService) {}
+
+  ngOnInit() {
+    this.load()
+  }
+
+  load() {
+    this.loading = true
+    this.failed = false
+    this.auth.getSecurityEvents().subscribe({
+      next: (events) => {
+        this.events = events
+        this.loading = false
+      },
+      error: () => {
+        this.failed = true
+        this.loading = false
+      },
+    })
+  }
+
+  label(type: string) {
+    return EVENT_TYPES[type]?.label ?? type
+  }
+
+  badge(type: string) {
+    return EVENT_TYPES[type]?.badge ?? 'bg-secondary'
+  }
+}

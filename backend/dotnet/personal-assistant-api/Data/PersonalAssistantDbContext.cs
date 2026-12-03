@@ -35,6 +35,7 @@ public class PersonalAssistantDbContext(DbContextOptions<PersonalAssistantDbCont
     public DbSet<PantryItem> PantryItems => Set<PantryItem>();
     public DbSet<PushSubscription> PushSubscriptions => Set<PushSubscription>();
     public DbSet<NotificationLog> NotificationLogs => Set<NotificationLog>();
+    public DbSet<SecurityEvent> SecurityEvents => Set<SecurityEvent>();
     public DbSet<CreditCard> CreditCards => Set<CreditCard>();
     public DbSet<CreditCardStatement> CreditCardStatements => Set<CreditCardStatement>();
     public DbSet<CreditCardTransaction> CreditCardTransactions => Set<CreditCardTransaction>();
@@ -52,6 +53,16 @@ public class PersonalAssistantDbContext(DbContextOptions<PersonalAssistantDbCont
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
+
+        modelBuilder.Entity<SecurityEvent>(entity =>
+        {
+            entity.Property(e => e.Type).HasMaxLength(40);
+            entity.Property(e => e.IpAddress).HasMaxLength(45);
+            entity.Property(e => e.UserAgent).HasMaxLength(300);
+            // SQL Server drops the kind; restore it so the API serializes the time as UTC.
+            entity.Property(e => e.OccurredAt).HasConversion(v => v, v => DateTime.SpecifyKind(v, DateTimeKind.Utc));
+            entity.HasIndex(e => new { e.UserId, e.OccurredAt });
+        });
         modelBuilder.Entity<Transaction>().Property(t => t.Amount).HasPrecision(18, 2);
         modelBuilder.Entity<Budget>().Property(b => b.TargetAmount).HasPrecision(18, 2);
         modelBuilder.Entity<Goal>().Property(g => g.TargetAmount).HasPrecision(18, 2);

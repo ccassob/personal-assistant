@@ -4,6 +4,7 @@ using System.Text.Json;
 using FluentAssertions;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
+using PersonalAssistant.Api.Models;
 
 namespace PersonalAssistant.Tests.Controllers;
 
@@ -95,6 +96,18 @@ public class ChangePasswordControllerTests : IClassFixture<PersonalAssistantApiF
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         (await response.Content.ReadAsStringAsync()).Should().Contain("Too many failed attempts");
+    }
+
+    [Fact]
+    public async Task Change_RecordsFailureAndSuccess()
+    {
+        await CreateCurrentUser(OldPassword);
+
+        await Change("WrongPassword1", NewPassword);
+        await Change(OldPassword, NewPassword);
+
+        _factory.GetAll<SecurityEvent>().OrderBy(e => e.Id).Select(e => e.Type)
+            .Should().Equal(SecurityEventType.PasswordChangeFailed, SecurityEventType.PasswordChanged);
     }
 
     [Fact]

@@ -31,6 +31,7 @@ export const routes: Routes = [
       { path: 'technology-categories', loadComponent: () => import('./views/technology-categories/technology-categories').then(m => m.TechnologyCategories), data: { title: 'Categorías de Tecnología' } },
       { path: 'technology-audio', loadComponent: () => import('./views/technology-audio/technology-audio').then(m => m.TechnologyAudio), data: { title: 'Audios de estudio' } },
       { path: 'change-password', loadComponent: () => import('./views/change-password/change-password').then(m => m.ChangePassword), data: { title: 'Change Password' } },
+      { path: 'security-activity', loadComponent: () => import('./views/security-activity/security-activity').then(m => m.SecurityActivity), data: { title: 'Security Activity' } },
       { path: 'settings', loadComponent: () => import('./views/settings/settings').then(m => m.Settings), data: { title: 'Settings' } },
     ],
   },

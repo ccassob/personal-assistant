@@ -95,6 +95,7 @@ public class GoogleAuthControllerTests : IClassFixture<PersonalAssistantApiFacto
         var second = await UserId(await SignIn());
 
         second.Should().Be(first);
+        _factory.CountAll<PersonalAssistant.Api.Models.SecurityEvent>().Should().Be(2);
         _factory.CountAll<IdentityUser>().Should().Be(1);
     }
 

@@ -4,8 +4,11 @@ using System.Text;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
+using PersonalAssistant.Api.Data;
+using PersonalAssistant.Api.Models;
 using PersonalAssistant.Api.Options;
 using PersonalAssistant.Api.Services;
 
@@ -18,7 +21,9 @@ public class AuthController(
     IConfiguration config,
     IGoogleTokenValidator googleTokenValidator,
     IOptions<GoogleAuthOptions> googleOptions,
-    IOptions<AuthOptions> authOptions) : ControllerBase
+    IOptions<AuthOptions> authOptions,
+    SecurityEventService securityEvents,
+    PersonalAssistantDbContext db) : ControllerBase
 {
     private const string GoogleProvider = "Google";
 
@@ -55,12 +60,13 @@ public class AuthController(
 
         if (!await userManager.CheckPasswordAsync(user, dto.Password))
         {
-            await userManager.AccessFailedAsync(user);
+            await RegisterFailedAttempt(user, SecurityEventType.SignInFailed);
 
             return Unauthorized("Invalid email or password.");
         }
 
         await userManager.ResetAccessFailedCountAsync(user);
+        await securityEvents.RecordAsync(user.Id, SecurityEventType.SignInPassword);
 
         var displayName = await GetDisplayName(user, dto.Email);
 
@@ -121,6 +127,8 @@ public class AuthController(
 
         var displayName = await GetDisplayName(user, identity.Email);
 
+        await securityEvents.RecordAsync(user.Id, SecurityEventType.SignInGoogle);
+
         return Ok(new { token = GenerateJwt(user, displayName) });
     }
 
@@ -164,7 +172,7 @@ public class AuthController(
 
             if (!await userManager.CheckPasswordAsync(user, dto.CurrentPassword ?? ""))
             {
-                await userManager.AccessFailedAsync(user);
+                await RegisterFailedAttempt(user, SecurityEventType.PasswordChangeFailed);
 
                 return BadRequest(new { message = "Incorrect password." });
             }
@@ -181,7 +189,36 @@ public class AuthController(
         if (!result.Succeeded)
             return BadRequest(new { message = string.Join(" ", result.Errors.Select(e => e.Description)) });
 
+        await securityEvents.RecordAsync(user.Id, SecurityEventType.PasswordChanged);
+
         return NoContent();
+    }
+
+    private const int SecurityEventLimit = 50;
+
+    [Authorize]
+    [HttpGet("security-events")]
+    public async Task<IActionResult> SecurityEvents()
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)!;
+        var events = await db.SecurityEvents.AsNoTracking()
+            .Where(e => e.UserId == userId)
+            .OrderByDescending(e => e.OccurredAt)
+            .ThenByDescending(e => e.Id)
+            .Take(SecurityEventLimit)
+            .Select(e => new { e.Id, e.Type, e.OccurredAt, e.IpAddress, e.UserAgent })
+            .ToListAsync();
+
+        return Ok(events);
+    }
+
+    private async Task RegisterFailedAttempt(IdentityUser user, string type)
+    {
+        await userManager.AccessFailedAsync(user);
+        await securityEvents.RecordAsync(user.Id, type);
+
+        if (await userManager.IsLockedOutAsync(user))
+            await securityEvents.RecordAsync(user.Id, SecurityEventType.AccountLocked);
     }
 
     private static bool IsGoogleAuthoritative(GoogleIdentity identity)

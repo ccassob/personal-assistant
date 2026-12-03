@@ -72,6 +72,8 @@ builder.Services.Configure<GoogleAuthOptions>(builder.Configuration.GetSection("
 builder.Services.AddScoped<IGoogleTokenValidator, GoogleTokenValidator>();
 builder.Services.Configure<AuthOptions>(builder.Configuration.GetSection("Auth"));
 builder.Services.AddScoped<PushNotificationService>();
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<SecurityEventService>();
 builder.Services.AddScoped<BlobStorageService>();
 builder.Services.AddScoped<IBlobStorageService, BlobStorageService>();
 builder.Services.AddScoped<TextToSpeechService>();

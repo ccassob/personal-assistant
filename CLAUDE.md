@@ -48,6 +48,7 @@ All user-owned entities carry a `UserId` string (FK to ASP.NET Identity `AspNetU
 | `CreditCardCategoryLimit` | CreditCardCategoryId (FK), Month, Year, Amount, UserId |
 | `CreditCardStatement` | CreditCardId (FK), FileName, BlobName, Status (Pending/…), ErrorMessage, UploadedAt, ProcessedAt?, StatementMonth?, StatementYear?, TotalAmount? |
 | `CreditCardTransaction` | StatementId (FK), CreditCardId (FK), Date (DateOnly), Description, Amount, Type (Expense/…), CreditCardCategoryId?, Notes, IsAiClassified, CreatedAt, UserId |
+| `SecurityEvent` | UserId, Type (see `SecurityEventType`), OccurredAt (UTC), IpAddress?, UserAgent? |
 | `PushSubscription` | Endpoint, P256dh, Auth, CreatedAt, UserId — Web Push VAPID subscription |
 | `NotificationLog` | Type ("expired-transaction"/"maintenance-due"), EntityId (string), SentDate (DateOnly), UserId — dedupes push sends |
 | `Technology` | Name, Color, Icon, Notes, CategoryId (FK to TechnologyCategory, nullable), UserId |
@@ -134,7 +135,7 @@ Two paths to ship to production (Azure Container Apps):
 
 | Controller | Route | Notable extras |
 |---|---|---|
-| AuthController | `api/auth` | POST `/register` (email, password, displayName → JWT; 403 unless `Auth:PasswordRegistrationEnabled`, closed by default); POST `/login` (email, password → JWT; 5 failures lock the account for 15 min); GET `/me` (requires auth); GET/POST `/password` (requires auth; status `hasPassword`, and change — or first-time set for Google-only accounts); GET `/google/config` (public client id, empty = disabled, plus `registrationEnabled`); POST `/google` (Google ID token → same app JWT; matches by linked Google login, else by Gmail/Workspace email; new accounts only for `GoogleAuth:AllowedEmails`) — config section `GoogleAuth` (`ClientId`, `AllowedEmails`), docker env `GOOGLE_CLIENT_ID`/`GOOGLE_ALLOWED_EMAILS` |
+| AuthController | `api/auth` | POST `/register` (email, password, displayName → JWT; 403 unless `Auth:PasswordRegistrationEnabled`, closed by default); POST `/login` (email, password → JWT; 5 failures lock the account for 15 min); GET `/me` (requires auth); GET `/security-events` (requires auth; last 50 sign-ins, failures, lockouts and password changes, written by `SecurityEventService`, which also pushes alerts for lockout, password change and sign-in from a new browser); GET/POST `/password` (requires auth; status `hasPassword`, and change — or first-time set for Google-only accounts); GET `/google/config` (public client id, empty = disabled, plus `registrationEnabled`); POST `/google` (Google ID token → same app JWT; matches by linked Google login, else by Gmail/Workspace email; new accounts only for `GoogleAuth:AllowedEmails`) — config section `GoogleAuth` (`ClientId`, `AllowedEmails`), docker env `GOOGLE_CLIENT_ID`/`GOOGLE_ALLOWED_EMAILS` |
 | CategoriesController | `api/categories` | |
 | TransactionsController | `api/transactions` | GET: `?categoryId`, `?type`, `?month`, `?year` — when month+year provided, filters by billing period; DELETE (no id) bulk-deletes with same filters; POST `/import` bulk-creates from CSV rows |
 | BudgetsController | `api/budgets` | GET: `?month`, `?year`; GET `/year-summary?year=` and POST `/upsert` power the Limits matrix tab |
@@ -180,7 +181,7 @@ Two paths to ship to production (Azure Container Apps):
 All components are standalone; routes use `loadComponent` for lazy loading. No NgModules.
 
 **Directory layout:**
-- `views/` — one subfolder per feature: `dashboard`, `transactions`, `categories`, `budgets`, `goals`, `recurring-transactions`, `accounts`, `loans`, `books`, `vehicles`, `grocery`, `pantry`, `credit-cards`, `credit-card-categories`, `credit-card-category-limits`, `technologies`, `technology-dashboard`, `technology-categories`, `technology-audio`, `settings`, `change-password`, `auth`
+- `views/` — one subfolder per feature: `dashboard`, `transactions`, `categories`, `budgets`, `goals`, `recurring-transactions`, `accounts`, `loans`, `books`, `vehicles`, `grocery`, `pantry`, `credit-cards`, `credit-card-categories`, `credit-card-category-limits`, `technologies`, `technology-dashboard`, `technology-categories`, `technology-audio`, `settings`, `change-password`, `security-activity`, `auth`
 - `layouts/` — `MainLayout` (root shell with `<router-outlet>`), `VerticalLayout` (sidebar + topbar + content + footer), `Sidenav`, `Topbar`, `Footer`
 - `core/services/api/` — one service per entity plus `DashboardService`; all use `HttpClient` with `API_BASE` from `constants/index.ts` (resolved from the active environment file — see Docker section above)
 - `core/services/auth.service.ts` — JWT stored in `localStorage` under `personal_assistant_token`; exposes `login()`, `register()`, `logout()`, `isLoggedIn`, `userEmail`, `userName`
