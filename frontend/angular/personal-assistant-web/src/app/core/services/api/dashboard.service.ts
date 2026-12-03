@@ -21,10 +21,27 @@ export interface DashboardSummary {
   goals: { id: number; name: string; targetAmount: number; currentAmount: number; status: string }[]
 }
 
+export interface TodayBlock<T> {
+  total: number
+  items: T[]
+}
+
+export interface DashboardToday {
+  transactions: TodayBlock<{ id: number; description: string; amount: number; type: string; date: string }>
+  maintenance: TodayBlock<{ reminderId: number; vehicleName: string; type: string; nextDate: string | null; remainingMileage: number | null; overdue: boolean }>
+  pantry: TodayBlock<{ id: number; name: string; quantity: number; unitType: string; expiresAt: string }>
+  goals: TodayBlock<{ id: number; name: string; deadline: string; targetAmount: number; currentAmount: number }>
+}
+
 @Injectable({ providedIn: 'root' })
 export class DashboardService {
   private url = `${API_BASE}/api/dashboard`
   constructor(private http: HttpClient) {}
+
+  getToday(date: string) {
+    const params = new HttpParams().set('date', date)
+    return this.http.get<DashboardToday>(`${this.url}/today`, { params })
+  }
 
   getSummary(month: number, year: number) {
     const params = new HttpParams().set('month', month).set('year', year)

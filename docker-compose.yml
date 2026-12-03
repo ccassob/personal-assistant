@@ -36,6 +36,8 @@ services:
       ASPNETCORE_ENVIRONMENT: Development
       ConnectionStrings__DefaultConnection: "Server=sql,1433;Database=BudgetApp;User Id=sa;Password=${SA_PASSWORD};Encrypt=False;TrustServerCertificate=True;"
       Jwt__Key: "${JWT_KEY}"
+      # Browser origins allowed to call the API directly (comma-separated)
+      Cors__AllowedOrigins: "${CORS_ALLOWED_ORIGINS:-http://localhost:4200}"
       # Google sign-in (button stays hidden while the client id is empty)
       GoogleAuth__ClientId: "${GOOGLE_CLIENT_ID:-}"
       GoogleAuth__AllowedEmails: "${GOOGLE_ALLOWED_EMAILS:-}"

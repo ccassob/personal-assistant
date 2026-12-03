@@ -231,6 +231,34 @@ public class AuthControllerTests : IClassFixture<PersonalAssistantApiFactory>
         IdClaim(first).Should().NotBe(IdClaim(second));
     }
 
+    [Fact]
+    public async Task Login_LocksAccount_AfterFiveFailedAttempts_WithSameMessage()
+    {
+        await Register();
+
+        for (var attempt = 0; attempt < 5; attempt++)
+            await Login(password: "WrongPassword1");
+
+        var response = await Login();
+
+        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        (await response.Content.ReadAsStringAsync()).Should().Be("Invalid email or password.");
+        _factory.GetAll<IdentityUser>().Single().LockoutEnd.Should().BeCloseTo(DateTimeOffset.UtcNow.AddMinutes(15), TimeSpan.FromMinutes(1));
+    }
+
+    [Fact]
+    public async Task Login_ResetsFailedCount_AfterSuccess()
+    {
+        await Register();
+
+        for (var attempt = 0; attempt < 4; attempt++)
+            await Login(password: "WrongPassword1");
+
+        (await Login()).StatusCode.Should().Be(HttpStatusCode.OK);
+
+        _factory.GetAll<IdentityUser>().Single().AccessFailedCount.Should().Be(0);
+    }
+
     // ── GET /api/auth/me ────────────────────────────────────────────────────
 
     [Fact]

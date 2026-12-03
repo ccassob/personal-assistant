@@ -328,4 +328,124 @@ public class DashboardControllerTests : IClassFixture<PersonalAssistantApiFactor
 
         json.EnumerateArray().Single().GetProperty("expense").GetDecimal().Should().Be(5m);
     }
+
+    // ── GET /api/dashboard/today ────────────────────────────────────────────
+
+    private const string TodayUrl = "/api/dashboard/today?date=2026-05-10";
+
+    private static DateOnly Day(string date)
+    {
+        return DateOnly.Parse(date);
+    }
+
+    private static int[] Ids(JsonElement json, string block, string property = "id")
+    {
+        return json.GetProperty(block).GetProperty("items").EnumerateArray()
+            .Select(i => i.GetProperty(property).GetInt32())
+            .ToArray();
+    }
+
+    private int SeedVehicle(int mileage, string userId = TestAuthHandler.UserId)
+    {
+        return _factory.Seed(new Vehicle { Name = "Car", CurrentMileage = mileage, UserId = userId });
+    }
+
+    private void SeedService(int vehicleId, string type, string date, string? nextDate = null, int? nextMileage = null)
+    {
+        DateOnly? next = null;
+
+        if (nextDate != null)
+            next = Day(nextDate);
+
+        _factory.Seed(new VehicleMaintenance { VehicleId = vehicleId, Type = type, Date = Day(date), NextDate = next, NextMileage = nextMileage });
+    }
+
+    private int SeedReminder(int vehicleId, string type, bool isDone = false)
+    {
+        return _factory.Seed(new VehicleReminder { VehicleId = vehicleId, Type = type, Title = type, IsDone = isDone });
+    }
+
+    [Fact]
+    public async Task Today_ReturnsPendingTransactions_UpToSevenDaysAhead()
+    {
+        var category = SeedCategory();
+        var overdue = _factory.Seed(Tx(category, "2026-01-01", 10));
+        var edge = _factory.Seed(Tx(category, "2026-05-17", 10));
+        _factory.Seed(Tx(category, "2026-05-18", 10));
+        var executed = Tx(category, "2026-05-10", 10);
+        executed.IsExecuted = true;
+        _factory.Seed(executed);
+        _factory.Seed(Tx(category, "2026-05-10", 10, userId: OtherUserId));
+
+        var json = await GetJson(TodayUrl);
+
+        Ids(json, "transactions").Should().Equal(overdue, edge);
+        json.GetProperty("transactions").GetProperty("total").GetInt32().Should().Be(2);
+    }
+
+    [Fact]
+    public async Task Today_LimitsItemsToFive_ButReportsTotal()
+    {
+        var category = SeedCategory();
+
+        for (var i = 0; i < 7; i++)
+            _factory.Seed(Tx(category, "2026-05-01", 10));
+
+        var json = await GetJson(TodayUrl);
+
+        Ids(json, "transactions").Should().HaveCount(5);
+        json.GetProperty("transactions").GetProperty("total").GetInt32().Should().Be(7);
+    }
+
+    [Fact]
+    public async Task Today_ReturnsExpiringPantryItems_AndGoalsNearDeadline()
+    {
+        var milk = _factory.Seed(new PantryItem { Name = "Milk", ExpiresAt = Day("2026-05-17"), UserId = TestAuthHandler.UserId });
+        _factory.Seed(new PantryItem { Name = "Rice", ExpiresAt = Day("2026-05-18"), UserId = TestAuthHandler.UserId });
+        _factory.Seed(new PantryItem { Name = "Salt", UserId = TestAuthHandler.UserId });
+        _factory.Seed(new PantryItem { Name = "Egg", ExpiresAt = Day("2026-05-10"), UserId = OtherUserId });
+        var goal = _factory.Seed(new Goal { Name = "Near", Status = "Active", Deadline = Day("2026-06-09"), UserId = TestAuthHandler.UserId });
+        _factory.Seed(new Goal { Name = "Far", Status = "Active", Deadline = Day("2026-06-10"), UserId = TestAuthHandler.UserId });
+        _factory.Seed(new Goal { Name = "Paused", Status = "Paused", Deadline = Day("2026-05-11"), UserId = TestAuthHandler.UserId });
+        _factory.Seed(new Goal { Name = "Other", Status = "Active", Deadline = Day("2026-05-11"), UserId = OtherUserId });
+
+        var json = await GetJson(TodayUrl);
+
+        Ids(json, "pantry").Should().Equal(milk);
+        Ids(json, "goals").Should().Equal(goal);
+    }
+
+    [Fact]
+    public async Task Today_ReturnsMaintenanceDueByDateOrMileage()
+    {
+        var car = SeedVehicle(10_000);
+        SeedService(car, "Oil", "2026-01-01", nextDate: "2026-05-01");
+        var oil = SeedReminder(car, "Oil");
+        SeedService(car, "Tires", "2026-01-01", nextMileage: 10_500);
+        var tires = SeedReminder(car, "Tires");
+        SeedService(car, "Brakes", "2026-01-01", nextDate: "2026-06-10", nextMileage: 10_501);
+        SeedReminder(car, "Brakes");
+        SeedService(car, "Filter", "2026-01-01", nextDate: "2026-05-11");
+        SeedReminder(car, "Filter", isDone: true);
+        var other = SeedVehicle(10_000, OtherUserId);
+        SeedService(other, "Oil", "2026-01-01", nextDate: "2026-05-01");
+        SeedReminder(other, "Oil");
+
+        var json = await GetJson(TodayUrl);
+
+        Ids(json, "maintenance", "reminderId").Should().Equal(oil, tires);
+    }
+
+    [Fact]
+    public async Task Today_IgnoresDueDate_SupersededByNewerService()
+    {
+        var car = SeedVehicle(10_000);
+        SeedService(car, "Oil", "2026-01-01", nextDate: "2026-05-01");
+        SeedService(car, "Oil", "2026-05-02", nextDate: "2026-11-01");
+        SeedReminder(car, "Oil");
+
+        var json = await GetJson(TodayUrl);
+
+        Ids(json, "maintenance", "reminderId").Should().BeEmpty();
+    }
 }

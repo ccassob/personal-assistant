@@ -1,6 +1,6 @@
 import { Component, CUSTOM_ELEMENTS_SCHEMA, ElementRef, NgZone, OnInit, ViewChild } from '@angular/core'
 import { FormsModule } from '@angular/forms'
-import { Router } from '@angular/router'
+import { ActivatedRoute, Router } from '@angular/router'
 import { HttpErrorResponse } from '@angular/common/http'
 import { TimeoutError } from 'rxjs'
 import { AuthService } from '@core/services/auth.service'
@@ -40,8 +40,17 @@ const COLD_START_MESSAGE = 'The server is waking up after a period of inactivity
           </div>
         }
 
+        @if (sessionExpired && !error) {
+          <div class="alert alert-warning py-2">Your session expired. Please sign in again.</div>
+        }
+
         @if (error) {
-          <div class="alert alert-danger py-2">{{ error }}</div>
+          <div class="alert alert-danger py-2">
+            {{ error }}
+            @if (mode === 'login') {
+              <div class="small mt-1">After 5 failed attempts, wait 15 minutes or sign in with Google.</div>
+            }
+          </div>
         }
 
         @if (mode === 'login') {
@@ -111,6 +120,7 @@ export class Auth implements OnInit {
 
   googleEnabled = false
   registrationEnabled = false
+  sessionExpired = false
   mode: 'login' | 'register' = 'login'
   email = ''
   password = ''
@@ -123,9 +133,11 @@ export class Auth implements OnInit {
     private router: Router,
     private google: GoogleIdentityService,
     private zone: NgZone,
+    private route: ActivatedRoute,
   ) {}
 
   ngOnInit() {
+    this.sessionExpired = this.route.snapshot.queryParamMap.has('expired')
     this.auth.getLoginConfig().subscribe({
       next: ({ clientId, registrationEnabled }) => {
         this.registrationEnabled = registrationEnabled

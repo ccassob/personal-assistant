@@ -60,9 +60,13 @@ export class AuthService {
       .pipe(timeout(this.REQUEST_TIMEOUT_MS))
   }
 
-  logout() {
+  logout(reason?: 'expired') {
     localStorage.removeItem(this.TOKEN_KEY)
-    this.router.navigate(['/login'])
+    if (reason) {
+      this.router.navigate(['/login'], { queryParams: { [reason]: 1 } })
+    } else {
+      this.router.navigate(['/login'])
+    }
   }
 
   get token(): string | null {

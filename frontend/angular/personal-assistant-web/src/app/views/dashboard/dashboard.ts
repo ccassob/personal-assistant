@@ -7,10 +7,11 @@ import { ApexChart, ApexNonAxisChartSeries, ApexDataLabels, ApexLegend, ApexResp
 import { DashboardService, DashboardSummary, TrendPoint } from '../../core/services/api/dashboard.service'
 import { AppSettingsService } from '../../core/services/api/app-settings.service'
 import { AccountService } from '../../core/services/api/account.service'
+import { TodayCard } from './today-card'
 
 @Component({
   selector: 'app-dashboard',
-  imports: [FormsModule, NgApexchartsModule, DecimalPipe],
+  imports: [FormsModule, NgApexchartsModule, DecimalPipe, TodayCard],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   template: `
     <div class="container-fluid">
@@ -30,6 +31,8 @@ import { AccountService } from '../../core/services/api/account.service'
           </div>
         </div>
       </div>
+
+      <app-today-card></app-today-card>
 
       <!-- Summary cards -->
       <div class="row g-3 mb-3">

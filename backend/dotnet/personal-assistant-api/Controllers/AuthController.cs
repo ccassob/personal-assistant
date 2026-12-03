@@ -49,8 +49,18 @@ public class AuthController(
     {
         var user = await userManager.FindByEmailAsync(dto.Email);
 
-        if (user is null || !await userManager.CheckPasswordAsync(user, dto.Password))
+        // A locked account gets the same answer as a wrong password, so the response never reveals which emails exist.
+        if (user is null || await userManager.IsLockedOutAsync(user))
             return Unauthorized("Invalid email or password.");
+
+        if (!await userManager.CheckPasswordAsync(user, dto.Password))
+        {
+            await userManager.AccessFailedAsync(user);
+
+            return Unauthorized("Invalid email or password.");
+        }
+
+        await userManager.ResetAccessFailedCountAsync(user);
 
         var displayName = await GetDisplayName(user, dto.Email);
 
@@ -148,9 +158,24 @@ public class AuthController(
         IdentityResult result;
 
         if (await userManager.HasPasswordAsync(user))
-            result = await userManager.ChangePasswordAsync(user, dto.CurrentPassword ?? "", dto.NewPassword);
+        {
+            if (await userManager.IsLockedOutAsync(user))
+                return BadRequest(new { message = "Too many failed attempts. Try again in 15 minutes." });
+
+            if (!await userManager.CheckPasswordAsync(user, dto.CurrentPassword ?? ""))
+            {
+                await userManager.AccessFailedAsync(user);
+
+                return BadRequest(new { message = "Incorrect password." });
+            }
+
+            await userManager.ResetAccessFailedCountAsync(user);
+            result = await userManager.ChangePasswordAsync(user, dto.CurrentPassword!, dto.NewPassword);
+        }
         else
+        {
             result = await userManager.AddPasswordAsync(user, dto.NewPassword);
+        }
 
         // 400 rather than 401: a wrong current password does not mean the session is invalid.
         if (!result.Succeeded)

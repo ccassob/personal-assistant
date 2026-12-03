@@ -122,6 +122,110 @@ public class DashboardController(PersonalAssistantDbContext db) : ControllerBase
         });
     }
 
+    private const int TodayItemLimit = 5;
+    private const int UpcomingDays = 7;
+    private const int PlanningDays = 30;
+    private const int MileageMargin = 500;
+
+    // The browser sends its own date: the server runs in UTC and may already be on another day.
+    [HttpGet("today")]
+    public async Task<IActionResult> GetToday([FromQuery] DateOnly? date)
+    {
+        var today = date ?? DateOnly.FromDateTime(DateTime.Now);
+        var soon = today.AddDays(UpcomingDays);
+        var horizon = today.AddDays(PlanningDays);
+
+        var transactionQuery = db.Transactions.AsNoTracking()
+            .Where(t => t.UserId == CurrentUserId && !t.IsExecuted && t.Date <= soon);
+        var transactions = await transactionQuery
+            .OrderBy(t => t.Date)
+            .ThenBy(t => t.Id)
+            .Take(TodayItemLimit)
+            .Select(t => new { t.Id, t.Description, t.Amount, t.Type, t.Date })
+            .ToListAsync();
+
+        var pantryQuery = db.PantryItems.AsNoTracking()
+            .Where(p => p.UserId == CurrentUserId && p.ExpiresAt != null && p.ExpiresAt <= soon);
+        var pantry = await pantryQuery
+            .OrderBy(p => p.ExpiresAt)
+            .ThenBy(p => p.Name)
+            .Take(TodayItemLimit)
+            .Select(p => new { p.Id, p.Name, p.Quantity, p.UnitType, p.ExpiresAt })
+            .ToListAsync();
+
+        var goalQuery = db.Goals.AsNoTracking()
+            .Where(g => g.UserId == CurrentUserId && g.Status == "Active" && g.Deadline <= horizon);
+        var goals = await goalQuery
+            .OrderBy(g => g.Deadline)
+            .ThenBy(g => g.Name)
+            .Take(TodayItemLimit)
+            .Select(g => new { g.Id, g.Name, g.Deadline, g.TargetAmount, g.CurrentAmount })
+            .ToListAsync();
+
+        var maintenance = await GetDueMaintenance(today, horizon);
+
+        return Ok(new
+        {
+            transactions = new { total = await transactionQuery.CountAsync(), items = transactions },
+            maintenance = new { total = maintenance.Count, items = maintenance.Take(TodayItemLimit) },
+            pantry = new { total = await pantryQuery.CountAsync(), items = pantry },
+            goals = new { total = await goalQuery.CountAsync(), items = goals }
+        });
+    }
+
+    private record DueMaintenance(int ReminderId, string VehicleName, string Type, DateOnly? NextDate, int? RemainingMileage, bool Overdue);
+
+    private async Task<List<DueMaintenance>> GetDueMaintenance(DateOnly today, DateOnly horizon)
+    {
+        var vehicles = await db.Vehicles.AsNoTracking()
+            .Where(v => v.UserId == CurrentUserId)
+            .Select(v => new { v.Id, v.Name, v.CurrentMileage })
+            .ToDictionaryAsync(v => v.Id);
+        var vehicleIds = vehicles.Keys.ToList();
+
+        var reminders = await db.VehicleReminders.AsNoTracking()
+            .Where(r => vehicleIds.Contains(r.VehicleId) && !r.IsDone)
+            .ToListAsync();
+
+        var records = await db.VehicleMaintenances.AsNoTracking()
+            .Where(m => vehicleIds.Contains(m.VehicleId))
+            .ToListAsync();
+
+        // Only the newest record of each vehicle and type says when the next service is due.
+        var latest = records
+            .GroupBy(m => (m.VehicleId, m.Type))
+            .ToDictionary(g => g.Key, g => g.OrderByDescending(m => m.Date).ThenByDescending(m => m.Id).First());
+
+        var due = new List<DueMaintenance>();
+
+        foreach (var reminder in reminders)
+        {
+            if (!latest.TryGetValue((reminder.VehicleId, reminder.Type), out var record))
+                continue;
+
+            var vehicle = vehicles[reminder.VehicleId];
+            int? remaining = null;
+
+            if (record.NextMileage != null)
+                remaining = record.NextMileage - vehicle.CurrentMileage;
+
+            var dueByDate = record.NextDate != null && record.NextDate <= horizon;
+            var dueByMileage = remaining != null && remaining <= MileageMargin;
+
+            if (!dueByDate && !dueByMileage)
+                continue;
+
+            var overdue = (record.NextDate != null && record.NextDate < today) || (remaining != null && remaining < 0);
+            due.Add(new DueMaintenance(reminder.Id, vehicle.Name, reminder.Type, record.NextDate, remaining, overdue));
+        }
+
+        return due
+            .OrderByDescending(m => m.Overdue)
+            .ThenBy(m => m.NextDate ?? DateOnly.MaxValue)
+            .ThenBy(m => m.RemainingMileage ?? int.MaxValue)
+            .ToList();
+    }
+
     private static (DateOnly start, DateOnly end) GetPeriod(int cutoffDay, int month, int year)
     {
         var day = Math.Min(cutoffDay, DateTime.DaysInMonth(year, month));

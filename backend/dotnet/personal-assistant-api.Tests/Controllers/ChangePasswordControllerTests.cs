@@ -84,6 +84,20 @@ public class ChangePasswordControllerTests : IClassFixture<PersonalAssistantApiF
     }
 
     [Fact]
+    public async Task Change_IsBlocked_AfterFiveWrongCurrentPasswords()
+    {
+        await CreateCurrentUser(OldPassword);
+
+        for (var attempt = 0; attempt < 5; attempt++)
+            await Change("WrongPassword1", NewPassword);
+
+        var response = await Change(OldPassword, NewPassword);
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await response.Content.ReadAsStringAsync()).Should().Contain("Too many failed attempts");
+    }
+
+    [Fact]
     public async Task Change_SetsFirstPassword_ForAccountWithoutOne()
     {
         await CreateCurrentUser(null);
