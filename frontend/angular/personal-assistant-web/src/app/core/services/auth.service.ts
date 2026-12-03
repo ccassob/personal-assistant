@@ -37,8 +37,8 @@ export class AuthService {
       )
   }
 
-  getGoogleClientId() {
-    return this.http.get<{ clientId: string }>(`${API_BASE}/api/auth/google/config`)
+  getLoginConfig() {
+    return this.http.get<{ clientId: string; registrationEnabled: boolean }>(`${API_BASE}/api/auth/google/config`)
       .pipe(timeout(this.REQUEST_TIMEOUT_MS))
   }
 

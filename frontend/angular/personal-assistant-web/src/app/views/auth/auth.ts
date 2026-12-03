@@ -21,22 +21,24 @@ const COLD_START_MESSAGE = 'The server is waking up after a period of inactivity
           <h4 class="mt-2 mb-0">Personal Assistant</h4>
         </div>
 
-        <div class="d-flex mb-4 border-bottom">
-          <button class="flex-fill btn btn-link text-decoration-none pb-2 fw-semibold"
-            [class.border-bottom]="mode === 'login'"
-            [class.border-primary]="mode === 'login'"
-            [class.border-2]="mode === 'login'"
-            (click)="mode = 'login'; error = ''">
-            Login
-          </button>
-          <button class="flex-fill btn btn-link text-decoration-none pb-2 fw-semibold"
-            [class.border-bottom]="mode === 'register'"
-            [class.border-primary]="mode === 'register'"
-            [class.border-2]="mode === 'register'"
-            (click)="mode = 'register'; error = ''">
-            Register
-          </button>
-        </div>
+        @if (registrationEnabled) {
+          <div class="d-flex mb-4 border-bottom">
+            <button class="flex-fill btn btn-link text-decoration-none pb-2 fw-semibold"
+              [class.border-bottom]="mode === 'login'"
+              [class.border-primary]="mode === 'login'"
+              [class.border-2]="mode === 'login'"
+              (click)="mode = 'login'; error = ''">
+              Login
+            </button>
+            <button class="flex-fill btn btn-link text-decoration-none pb-2 fw-semibold"
+              [class.border-bottom]="mode === 'register'"
+              [class.border-primary]="mode === 'register'"
+              [class.border-2]="mode === 'register'"
+              (click)="mode = 'register'; error = ''">
+              Register
+            </button>
+          </div>
+        }
 
         @if (error) {
           <div class="alert alert-danger py-2">{{ error }}</div>
@@ -108,6 +110,7 @@ export class Auth implements OnInit {
   @ViewChild('googleButton', { static: true }) googleButton!: ElementRef<HTMLElement>
 
   googleEnabled = false
+  registrationEnabled = false
   mode: 'login' | 'register' = 'login'
   email = ''
   password = ''
@@ -123,8 +126,9 @@ export class Auth implements OnInit {
   ) {}
 
   ngOnInit() {
-    this.auth.getGoogleClientId().subscribe({
-      next: ({ clientId }) => {
+    this.auth.getLoginConfig().subscribe({
+      next: ({ clientId, registrationEnabled }) => {
+        this.registrationEnabled = registrationEnabled
         if (clientId) {
           this.showGoogleButton(clientId)
         }

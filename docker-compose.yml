@@ -39,6 +39,8 @@ services:
       # Google sign-in (button stays hidden while the client id is empty)
       GoogleAuth__ClientId: "${GOOGLE_CLIENT_ID:-}"
       GoogleAuth__AllowedEmails: "${GOOGLE_ALLOWED_EMAILS:-}"
+      # Password sign-up is closed unless explicitly enabled
+      Auth__PasswordRegistrationEnabled: "${PASSWORD_REGISTRATION_ENABLED:-false}"
       # Blob storage → Azurite running on the host (study-audio + credit-card containers)
       AzureStorage__ConnectionString: "DefaultEndpointsProtocol=http;AccountName=devstoreaccount1;AccountKey=Eby8vdM02xNOcqFlqUwJPLlmEtlCDXJ1OUzFT50uSRZ6IFsuFq2UVErCz4I6tq/K1SZFPTOtr/KBHBeksoGMGw==;BlobEndpoint=http://host.docker.internal:10000/devstoreaccount1;"
       # Study-audio: Azure Speech Text-to-Speech (SSML is authored by the user)

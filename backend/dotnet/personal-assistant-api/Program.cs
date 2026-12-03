@@ -59,6 +59,7 @@ builder.Services.Configure<DocumentIntelligenceOptions>(builder.Configuration.Ge
 builder.Services.Configure<AnthropicOptions>(builder.Configuration.GetSection("Anthropic"));
 builder.Services.Configure<GoogleAuthOptions>(builder.Configuration.GetSection("GoogleAuth"));
 builder.Services.AddScoped<IGoogleTokenValidator, GoogleTokenValidator>();
+builder.Services.Configure<AuthOptions>(builder.Configuration.GetSection("Auth"));
 builder.Services.AddScoped<PushNotificationService>();
 builder.Services.AddScoped<BlobStorageService>();
 builder.Services.AddScoped<IBlobStorageService, BlobStorageService>();

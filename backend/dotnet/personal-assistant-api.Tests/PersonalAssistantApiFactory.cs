@@ -21,6 +21,8 @@ public class PersonalAssistantApiFactory : WebApplicationFactory<Program>
             config.AddInMemoryCollection(new Dictionary<string, string?>
             {
                 ["Jwt:Key"] = "test-only-signing-key-0123456789-abcdefghij",
+                // Closed by default in the app; most auth tests need to create users through the endpoint.
+                ["Auth:PasswordRegistrationEnabled"] = "true",
             }));
 
         builder.ConfigureServices(services =>

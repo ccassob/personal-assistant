@@ -17,7 +17,8 @@ public class AuthController(
     UserManager<IdentityUser> userManager,
     IConfiguration config,
     IGoogleTokenValidator googleTokenValidator,
-    IOptions<GoogleAuthOptions> googleOptions) : ControllerBase
+    IOptions<GoogleAuthOptions> googleOptions,
+    IOptions<AuthOptions> authOptions) : ControllerBase
 {
     private const string GoogleProvider = "Google";
 
@@ -28,6 +29,9 @@ public class AuthController(
     [HttpPost("register")]
     public async Task<IActionResult> Register(RegisterDto dto)
     {
+        if (!authOptions.Value.PasswordRegistrationEnabled)
+            return StatusCode(StatusCodes.Status403Forbidden, new { message = "Registration is closed." });
+
         var user = new IdentityUser { UserName = dto.Email, Email = dto.Email, EmailConfirmed = true };
         var result = await userManager.CreateAsync(user, dto.Password);
 
@@ -56,7 +60,11 @@ public class AuthController(
     [HttpGet("google/config")]
     public IActionResult GoogleConfig()
     {
-        return Ok(new { clientId = googleOptions.Value.ClientId });
+        return Ok(new
+        {
+            clientId = googleOptions.Value.ClientId,
+            registrationEnabled = authOptions.Value.PasswordRegistrationEnabled,
+        });
     }
 
     [HttpPost("google")]

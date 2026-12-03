@@ -4,6 +4,7 @@ using System.Net.Http.Json;
 using System.Security.Claims;
 using System.Text.Json;
 using FluentAssertions;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -143,6 +144,21 @@ public class AuthControllerTests : IClassFixture<PersonalAssistantApiFactory>
         var response = await Register(password: "alllower1");
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
+    }
+
+    [Fact]
+    public async Task Register_ReturnsForbidden_AndCreatesNothing_WhenRegistrationIsClosed()
+    {
+        var client = _factory.WithWebHostBuilder(builder =>
+            builder.ConfigureAppConfiguration((_, config) => config.AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["Auth:PasswordRegistrationEnabled"] = "false",
+            }))).CreateClient();
+
+        var response = await client.PostAsJsonAsync("/api/auth/register", new { email = Email, password = Password, displayName = DisplayName });
+
+        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        _factory.CountAll<IdentityUser>().Should().Be(0);
     }
 
     // ── POST /api/auth/login ────────────────────────────────────────────────
