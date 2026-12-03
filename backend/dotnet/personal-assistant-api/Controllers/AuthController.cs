@@ -4,16 +4,26 @@ using System.Text;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
+using PersonalAssistant.Api.Options;
+using PersonalAssistant.Api.Services;
 
 namespace PersonalAssistant.Api.Controllers;
 
 [ApiController]
 [Route("api/auth")]
-public class AuthController(UserManager<IdentityUser> userManager, IConfiguration config) : ControllerBase
+public class AuthController(
+    UserManager<IdentityUser> userManager,
+    IConfiguration config,
+    IGoogleTokenValidator googleTokenValidator,
+    IOptions<GoogleAuthOptions> googleOptions) : ControllerBase
 {
+    private const string GoogleProvider = "Google";
+
     public record RegisterDto(string Email, string Password, string DisplayName);
     public record LoginDto(string Email, string Password);
+    public record GoogleLoginDto(string Credential);
 
     [HttpPost("register")]
     public async Task<IActionResult> Register(RegisterDto dto)
@@ -37,8 +47,61 @@ public class AuthController(UserManager<IdentityUser> userManager, IConfiguratio
         if (user is null || !await userManager.CheckPasswordAsync(user, dto.Password))
             return Unauthorized("Invalid email or password.");
 
-        var claims = await userManager.GetClaimsAsync(user);
-        var displayName = claims.FirstOrDefault(c => c.Type == ClaimTypes.Name)?.Value ?? dto.Email;
+        var displayName = await GetDisplayName(user, dto.Email);
+
+        return Ok(new { token = GenerateJwt(user, displayName) });
+    }
+
+    // The client id is public by design; serving it at runtime avoids rebuilding the frontend per environment.
+    [HttpGet("google/config")]
+    public IActionResult GoogleConfig()
+    {
+        return Ok(new { clientId = googleOptions.Value.ClientId });
+    }
+
+    [HttpPost("google")]
+    public async Task<IActionResult> GoogleLogin(GoogleLoginDto dto)
+    {
+        if (string.IsNullOrWhiteSpace(googleOptions.Value.ClientId))
+            return NotFound(new { message = "Google sign-in is not configured." });
+
+        var identity = await googleTokenValidator.ValidateAsync(dto.Credential);
+
+        if (identity is null || !identity.EmailVerified)
+            return Unauthorized(new { message = "Google sign-in could not be verified." });
+
+        var user = await userManager.FindByLoginAsync(GoogleProvider, identity.Subject);
+
+        if (user is null)
+        {
+            // Google is only authoritative for Gmail and Workspace addresses, so only those may be matched by email.
+            if (!IsGoogleAuthoritative(identity))
+                return Unauthorized(new { message = "Only Gmail or Google Workspace accounts are supported." });
+
+            user = await userManager.FindByEmailAsync(identity.Email);
+
+            if (user is null)
+            {
+                if (!IsAllowedToRegister(identity.Email))
+                    return Unauthorized(new { message = "This Google account is not allowed to sign in." });
+
+                user = new IdentityUser { UserName = identity.Email, Email = identity.Email, EmailConfirmed = true };
+                var created = await userManager.CreateAsync(user);
+
+                if (!created.Succeeded)
+                    return BadRequest(new { message = "Could not create the account." });
+
+                await userManager.AddClaimAsync(user, new Claim(ClaimTypes.Name, identity.Name ?? identity.Email));
+            }
+
+            var linked = await userManager.AddLoginAsync(user, new UserLoginInfo(GoogleProvider, identity.Subject, GoogleProvider));
+
+            if (!linked.Succeeded)
+                return BadRequest(new { message = "Could not link the Google account." });
+        }
+
+        var displayName = await GetDisplayName(user, identity.Email);
+
         return Ok(new { token = GenerateJwt(user, displayName) });
     }
 
@@ -50,6 +113,28 @@ public class AuthController(UserManager<IdentityUser> userManager, IConfiguratio
         email = User.FindFirstValue(ClaimTypes.Email),
         name = User.FindFirstValue(ClaimTypes.Name),
     });
+
+    private static bool IsGoogleAuthoritative(GoogleIdentity identity)
+    {
+        var isGmail = identity.Email.EndsWith("@gmail.com", StringComparison.OrdinalIgnoreCase);
+
+        return isGmail || !string.IsNullOrEmpty(identity.HostedDomain);
+    }
+
+    private bool IsAllowedToRegister(string email)
+    {
+        var allowed = googleOptions.Value.AllowedEmails
+            .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+        return allowed.Contains(email, StringComparer.OrdinalIgnoreCase);
+    }
+
+    private async Task<string> GetDisplayName(IdentityUser user, string fallback)
+    {
+        var claims = await userManager.GetClaimsAsync(user);
+
+        return claims.FirstOrDefault(c => c.Type == ClaimTypes.Name)?.Value ?? fallback;
+    }
 
     private string GenerateJwt(IdentityUser user, string displayName)
     {

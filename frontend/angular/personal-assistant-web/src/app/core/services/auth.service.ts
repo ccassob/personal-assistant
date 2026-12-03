@@ -37,6 +37,19 @@ export class AuthService {
       )
   }
 
+  getGoogleClientId() {
+    return this.http.get<{ clientId: string }>(`${API_BASE}/api/auth/google/config`)
+      .pipe(timeout(this.REQUEST_TIMEOUT_MS))
+  }
+
+  loginWithGoogle(credential: string) {
+    return this.http.post<{ token: string }>(`${API_BASE}/api/auth/google`, { credential })
+      .pipe(
+        timeout(this.REQUEST_TIMEOUT_MS),
+        tap(r => localStorage.setItem(this.TOKEN_KEY, r.token)),
+      )
+  }
+
   logout() {
     localStorage.removeItem(this.TOKEN_KEY)
     this.router.navigate(['/login'])

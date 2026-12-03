@@ -134,7 +134,7 @@ Two paths to ship to production (Azure Container Apps):
 
 | Controller | Route | Notable extras |
 |---|---|---|
-| AuthController | `api/auth` | POST `/register` (email, password, displayName → JWT); POST `/login` (email, password → JWT); GET `/me` (requires auth) |
+| AuthController | `api/auth` | POST `/register` (email, password, displayName → JWT); POST `/login` (email, password → JWT); GET `/me` (requires auth); GET `/google/config` (public client id, empty = disabled); POST `/google` (Google ID token → same app JWT; matches by linked Google login, else by Gmail/Workspace email; new accounts only for `GoogleAuth:AllowedEmails`) — config section `GoogleAuth` (`ClientId`, `AllowedEmails`), docker env `GOOGLE_CLIENT_ID`/`GOOGLE_ALLOWED_EMAILS` |
 | CategoriesController | `api/categories` | |
 | TransactionsController | `api/transactions` | GET: `?categoryId`, `?type`, `?month`, `?year` — when month+year provided, filters by billing period; DELETE (no id) bulk-deletes with same filters; POST `/import` bulk-creates from CSV rows |
 | BudgetsController | `api/budgets` | GET: `?month`, `?year`; GET `/year-summary?year=` and POST `/upsert` power the Limits matrix tab |

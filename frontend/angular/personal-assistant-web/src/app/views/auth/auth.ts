@@ -1,9 +1,10 @@
-import { Component, CUSTOM_ELEMENTS_SCHEMA } from '@angular/core'
+import { Component, CUSTOM_ELEMENTS_SCHEMA, ElementRef, NgZone, OnInit, ViewChild } from '@angular/core'
 import { FormsModule } from '@angular/forms'
 import { Router } from '@angular/router'
 import { HttpErrorResponse } from '@angular/common/http'
 import { TimeoutError } from 'rxjs'
 import { AuthService } from '@core/services/auth.service'
+import { GoogleIdentityService } from '@core/services/google-identity.service'
 
 const COLD_START_MESSAGE = 'The server is waking up after a period of inactivity. Please wait a moment and try again.'
 
@@ -76,6 +77,11 @@ const COLD_START_MESSAGE = 'The server is waking up after a period of inactivity
             </button>
           </form>
         }
+
+        <div [hidden]="!googleEnabled">
+          <div class="text-center text-muted small my-3">or</div>
+          <div #googleButton class="d-flex justify-content-center"></div>
+        </div>
       </div>
     </div>
   `,
@@ -98,7 +104,10 @@ const COLD_START_MESSAGE = 'The server is waking up after a period of inactivity
     }
   `],
 })
-export class Auth {
+export class Auth implements OnInit {
+  @ViewChild('googleButton', { static: true }) googleButton!: ElementRef<HTMLElement>
+
+  googleEnabled = false
   mode: 'login' | 'register' = 'login'
   email = ''
   password = ''
@@ -106,7 +115,51 @@ export class Auth {
   error = ''
   loading = false
 
-  constructor(private auth: AuthService, private router: Router) {}
+  constructor(
+    private auth: AuthService,
+    private router: Router,
+    private google: GoogleIdentityService,
+    private zone: NgZone,
+  ) {}
+
+  ngOnInit() {
+    this.auth.getGoogleClientId().subscribe({
+      next: ({ clientId }) => {
+        if (clientId) {
+          this.showGoogleButton(clientId)
+        }
+      },
+      // Google sign-in is optional: without it the password form keeps working.
+      error: () => (this.googleEnabled = false),
+    })
+  }
+
+  private async showGoogleButton(clientId: string) {
+    try {
+      await this.google.renderButton(this.googleButton.nativeElement, clientId, (credential) => {
+        this.zone.run(() => this.loginWithGoogle(credential))
+      })
+      this.googleEnabled = true
+    } catch {
+      this.googleEnabled = false
+    }
+  }
+
+  private loginWithGoogle(credential: string) {
+    this.loading = true
+    this.error = ''
+    this.auth.loginWithGoogle(credential).subscribe({
+      next: () => this.router.navigate(['/dashboard']),
+      error: (e) => {
+        if (this.isLikelyColdStart(e)) {
+          this.error = COLD_START_MESSAGE
+        } else {
+          this.error = e?.error?.message ?? 'Google sign-in failed.'
+        }
+        this.loading = false
+      },
+    })
+  }
 
   private isLikelyColdStart(e: unknown): boolean {
     if (e instanceof TimeoutError) return true
