@@ -1,1 +1,28 @@
-<router-outlet />
+@if (wakeUp.state() === 'ready') {
+  <router-outlet />
+} @else {
+  <div class="wake-up d-flex flex-column align-items-center justify-content-center min-vh-100 text-center p-3" role="status">
+    @switch (wakeUp.state()) {
+      @case ('checking') {
+        <div class="spinner-border text-primary mb-3"></div>
+        <h5 class="mb-3">Checking the server...</h5>
+      }
+      @case ('asleep') {
+        <h5 class="mb-1">The server is asleep</h5>
+        <p class="text-muted mb-3">It stops after a period of inactivity.</p>
+        <button type="button" class="btn btn-primary mb-2" (click)="wakeUp.wake()">Wake up server</button>
+      }
+      @case ('waking') {
+        <div class="spinner-border text-primary mb-3"></div>
+        <h5 class="mb-1">Waking up the server...</h5>
+        <p class="text-muted mb-3">This can take a minute.</p>
+      }
+      @case ('failed') {
+        <h5 class="mb-1">The server is not responding</h5>
+        <p class="text-muted mb-3">Check your connection and try again.</p>
+        <button type="button" class="btn btn-primary mb-2" (click)="wakeUp.wake()">Try again</button>
+      }
+    }
+    <button type="button" class="btn btn-link btn-sm" (click)="wakeUp.skip()">Continue anyway</button>
+  </div>
+}

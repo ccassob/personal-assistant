@@ -157,7 +157,7 @@ Two paths to ship to production (Azure Container Apps):
 | CreditCardCategoryLimitsController | `api/credit-card-category-limits` | GET `/year-summary`; POST `/upsert` — mirrors BudgetsController's Limits pattern |
 | AppSettingsController | `api/app-settings` | Singleton; GET auto-creates with defaults; PUT upserts |
 | NotificationsController | `api/notifications` | Web Push (VAPID): GET `/public-key`, POST/DELETE `/subscribe`, POST `/dispatch` sends due notifications and logs to NotificationLog (dedup) |
-| HealthController | `api/health` | Unauthenticated liveness check, used by container/App Service probes |
+| HealthController | `api/health` | Unauthenticated liveness check, used by container/App Service probes. `GET /api/health/ready` (mapped in `Program.cs`) also checks the database; the frontend splash (`WakeUpService`) calls it on load to wake a scaled-to-zero API and paused SQL |
 | DashboardController | `api/dashboard/summary?month=&year=` | Returns totalIncome, totalExpense, netBalance, totalInvested, spendingByCategory, budgetVsActual, goals |
 | DashboardController | `api/dashboard/today?date=yyyy-MM-dd` | Pending items for the dashboard "Today" card: unexecuted transactions and expiring pantry items (≤7 days), open vehicle reminders (≤30 days or ≤500 mileage) and active goals near deadline (≤30 days); 5 items per block plus total |
 | DashboardController | `api/dashboard/trend?months=6` | Returns net balance per billing period for the last N months |
