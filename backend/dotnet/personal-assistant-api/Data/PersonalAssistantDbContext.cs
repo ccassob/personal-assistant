@@ -49,6 +49,7 @@ public class PersonalAssistantDbContext(DbContextOptions<PersonalAssistantDbCont
     public DbSet<TechnologyTheoryQuestion> TechnologyTheoryQuestions => Set<TechnologyTheoryQuestion>();
     public DbSet<StudyAudioSession> StudyAudioSessions => Set<StudyAudioSession>();
     public DbSet<TechnologyCompletionHistory> TechnologyCompletionHistories => Set<TechnologyCompletionHistory>();
+    public DbSet<CycleDayLog> CycleDayLogs => Set<CycleDayLog>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -64,6 +65,16 @@ public class PersonalAssistantDbContext(DbContextOptions<PersonalAssistantDbCont
             // SQL Server drops the kind; restore it so the API serializes the time as UTC.
             entity.Property(e => e.OccurredAt).HasConversion(v => v, v => DateTime.SpecifyKind(v, DateTimeKind.Utc));
             entity.HasIndex(e => new { e.UserId, e.OccurredAt });
+        });
+        modelBuilder.Entity<CycleDayLog>(entity =>
+        {
+            entity.Property(e => e.BasalTemp).HasPrecision(4, 2);
+            entity.Property(e => e.Flow).HasMaxLength(20);
+            entity.Property(e => e.CervicalMucus).HasMaxLength(20);
+            entity.Property(e => e.LhTest).HasMaxLength(20);
+            entity.Property(e => e.Intercourse).HasMaxLength(20);
+            entity.Property(e => e.Notes).HasMaxLength(500);
+            entity.HasIndex(e => new { e.UserId, e.Date }).IsUnique();
         });
         modelBuilder.Entity<Transaction>().Property(t => t.Amount).HasPrecision(18, 2);
         modelBuilder.Entity<Budget>().Property(b => b.TargetAmount).HasPrecision(18, 2);

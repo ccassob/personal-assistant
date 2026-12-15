@@ -94,3 +94,20 @@ Authorization: Bearer {{token}}
 }
 
 ###
+
+### Fertility: upsert a day log
+PUT {{personal_assistant_api_HostAddress}}/api/fertility/logs/2026-12-01
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{ "flow": "Medium", "breastTenderness": 0, "basalTemp": 36.3, "cervicalMucus": "None", "lhTest": "None", "intercourse": "None", "notes": "" }
+
+### Fertility: calendar for a month (predicted states)
+GET {{personal_assistant_api_HostAddress}}/api/fertility/calendar?month=12&year=2026
+Authorization: Bearer {{token}}
+
+### Fertility: summary (today state, next period/ovulation)
+GET {{personal_assistant_api_HostAddress}}/api/fertility/summary
+Authorization: Bearer {{token}}
+
+###
