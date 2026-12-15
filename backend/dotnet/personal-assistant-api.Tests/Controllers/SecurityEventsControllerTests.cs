@@ -74,7 +74,7 @@ public class SecurityEventsControllerTests : IClassFixture<PersonalAssistantApiF
     }
 
     [Fact]
-    public async Task List_ReturnsOnlyOwnEvents_NewestFirst_UpToFifty()
+    public async Task List_ReturnsOnlyOwnEvents_NewestFirst_Paged()
     {
         var start = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
         _factory.SeedMany(Enumerable.Range(0, 60).Select(i => new SecurityEvent
@@ -85,10 +85,32 @@ public class SecurityEventsControllerTests : IClassFixture<PersonalAssistantApiF
         }));
         _factory.Seed(new SecurityEvent { UserId = "other", Type = SecurityEventType.AccountLocked, OccurredAt = start.AddDays(1) });
 
-        var events = await _client.GetFromJsonAsync<JsonElement>("/api/auth/security-events");
+        var result = await _client.GetFromJsonAsync<JsonElement>("/api/auth/security-events?page=1&pageSize=25");
+        var events = result.GetProperty("items");
 
-        events.GetArrayLength().Should().Be(50);
+        events.GetArrayLength().Should().Be(25);
+        result.GetProperty("total").GetInt32().Should().Be(60);
+        result.GetProperty("totalPages").GetInt32().Should().Be(3);
         events[0].GetProperty("occurredAt").GetDateTime().Should().Be(start.AddMinutes(59));
         events.EnumerateArray().Select(e => e.GetProperty("type").GetString()).Should().NotContain(SecurityEventType.AccountLocked);
+    }
+
+    [Fact]
+    public async Task List_SecondPage_ReturnsNextOlderEvents_AndClampsOutOfRangePage()
+    {
+        var start = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+        _factory.SeedMany(Enumerable.Range(0, 25).Select(i => new SecurityEvent
+        {
+            UserId = TestAuthHandler.UserId,
+            Type = SecurityEventType.SignInGoogle,
+            OccurredAt = start.AddMinutes(i),
+        }));
+
+        var second = await _client.GetFromJsonAsync<JsonElement>("/api/auth/security-events?page=2&pageSize=20");
+        var beyond = await _client.GetFromJsonAsync<JsonElement>("/api/auth/security-events?page=99&pageSize=20");
+
+        second.GetProperty("items").GetArrayLength().Should().Be(5);
+        second.GetProperty("items")[0].GetProperty("occurredAt").GetDateTime().Should().Be(start.AddMinutes(4));
+        beyond.GetProperty("page").GetInt32().Should().Be(2);
     }
 }

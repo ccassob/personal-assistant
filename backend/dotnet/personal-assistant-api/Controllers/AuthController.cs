@@ -194,22 +194,29 @@ public class AuthController(
         return NoContent();
     }
 
-    private const int SecurityEventLimit = 50;
+    private const int SecurityEventDefaultPageSize = 20;
+    private const int SecurityEventMaxPageSize = 100;
 
     [Authorize]
     [HttpGet("security-events")]
-    public async Task<IActionResult> SecurityEvents()
+    public async Task<IActionResult> SecurityEvents([FromQuery] int page = 1, [FromQuery] int pageSize = SecurityEventDefaultPageSize)
     {
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)!;
-        var events = await db.SecurityEvents.AsNoTracking()
-            .Where(e => e.UserId == userId)
+        pageSize = Math.Clamp(pageSize, 1, SecurityEventMaxPageSize);
+        var query = db.SecurityEvents.AsNoTracking().Where(e => e.UserId == userId);
+        var total = await query.CountAsync();
+        var totalPages = Math.Max(1, (int)Math.Ceiling(total / (double)pageSize));
+        page = Math.Clamp(page, 1, totalPages);
+
+        var events = await query
             .OrderByDescending(e => e.OccurredAt)
             .ThenByDescending(e => e.Id)
-            .Take(SecurityEventLimit)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
             .Select(e => new { e.Id, e.UserName, e.Email, e.Type, e.OccurredAt, e.IpAddress, e.UserAgent })
             .ToListAsync();
 
-        return Ok(events);
+        return Ok(new { items = events, total, page, pageSize, totalPages });
     }
 
     private async Task RegisterFailedAttempt(IdentityUser user, string type)

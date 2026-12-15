@@ -29,7 +29,7 @@ const EVENT_TYPES: Record<string, { label: string; badge: string }> = {
       <div class="card">
         <div class="card-body">
           <p class="text-muted">
-            Your latest 50 events. To get alerts for lockouts, password changes and new browsers, enable notifications in
+            {{ total }} events, newest first. To get alerts for lockouts, password changes and new browsers, enable notifications in
             <a routerLink="/settings">Settings</a>.
           </p>
 
@@ -69,6 +69,16 @@ const EVENT_TYPES: Record<string, { label: string; badge: string }> = {
               </tbody>
             </table>
           </div>
+
+          @if (totalPages > 1) {
+            <div class="d-flex align-items-center justify-content-between mt-3">
+              <small class="text-muted">Page {{ page }} of {{ totalPages }}</small>
+              <div class="btn-group">
+                <button class="btn btn-sm btn-outline-secondary" (click)="goTo(page - 1)" [disabled]="loading || page <= 1">Previous</button>
+                <button class="btn btn-sm btn-outline-secondary" (click)="goTo(page + 1)" [disabled]="loading || page >= totalPages">Next</button>
+              </div>
+            </div>
+          }
         </div>
       </div>
     </div>
@@ -76,6 +86,9 @@ const EVENT_TYPES: Record<string, { label: string; badge: string }> = {
 })
 export class SecurityActivity implements OnInit {
   events: SecurityEvent[] = []
+  page = 1
+  total = 0
+  totalPages = 1
   loading = false
   failed = false
 
@@ -88,9 +101,12 @@ export class SecurityActivity implements OnInit {
   load() {
     this.loading = true
     this.failed = false
-    this.auth.getSecurityEvents().subscribe({
-      next: (events) => {
-        this.events = events
+    this.auth.getSecurityEvents(this.page).subscribe({
+      next: (result) => {
+        this.events = result.items
+        this.page = result.page
+        this.total = result.total
+        this.totalPages = result.totalPages
         this.loading = false
       },
       error: () => {
@@ -98,6 +114,11 @@ export class SecurityActivity implements OnInit {
         this.loading = false
       },
     })
+  }
+
+  goTo(page: number) {
+    this.page = page
+    this.load()
   }
 
   label(type: string) {

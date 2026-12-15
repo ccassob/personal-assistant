@@ -14,6 +14,14 @@ interface JwtPayload {
   exp: number
 }
 
+export interface SecurityEventPage {
+  items: SecurityEvent[]
+  total: number
+  page: number
+  pageSize: number
+  totalPages: number
+}
+
 export interface SecurityEvent {
   id: number
   userName: string | null
@@ -70,8 +78,8 @@ export class AuthService {
       .pipe(timeout(this.REQUEST_TIMEOUT_MS))
   }
 
-  getSecurityEvents() {
-    return this.http.get<SecurityEvent[]>(`${API_BASE}/api/auth/security-events`)
+  getSecurityEvents(page = 1, pageSize = 20) {
+    return this.http.get<SecurityEventPage>(`${API_BASE}/api/auth/security-events`, { params: { page, pageSize } })
       .pipe(timeout(this.REQUEST_TIMEOUT_MS))
   }
 
