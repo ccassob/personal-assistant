@@ -128,10 +128,6 @@ export class TodayCard implements OnInit {
         })),
       },
       {
-        title: 'Pantry', icon: 'tabler:fridge', link: '/pantry', total: data.pantry.total,
-        rows: data.pantry.items.map(p => this.dated(p.name, `${p.quantity} ${p.unitType}`, p.expiresAt)),
-      },
-      {
         title: 'Goals', icon: 'tabler:target', link: '/goals', total: data.goals.total,
         rows: data.goals.items.map(g => this.dated(g.name, `${this.amount(g.currentAmount)} of ${this.amount(g.targetAmount)}`, g.deadline)),
       },

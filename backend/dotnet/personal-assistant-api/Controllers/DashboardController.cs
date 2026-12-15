@@ -144,15 +144,6 @@ public class DashboardController(PersonalAssistantDbContext db) : ControllerBase
             .Select(t => new { t.Id, t.Description, t.Amount, t.Type, t.Date })
             .ToListAsync();
 
-        var pantryQuery = db.PantryItems.AsNoTracking()
-            .Where(p => p.UserId == CurrentUserId && p.ExpiresAt != null && p.ExpiresAt <= soon);
-        var pantry = await pantryQuery
-            .OrderBy(p => p.ExpiresAt)
-            .ThenBy(p => p.Name)
-            .Take(TodayItemLimit)
-            .Select(p => new { p.Id, p.Name, p.Quantity, p.UnitType, p.ExpiresAt })
-            .ToListAsync();
-
         var goalQuery = db.Goals.AsNoTracking()
             .Where(g => g.UserId == CurrentUserId && g.Status == "Active" && g.Deadline <= horizon);
         var goals = await goalQuery
@@ -168,7 +159,6 @@ public class DashboardController(PersonalAssistantDbContext db) : ControllerBase
         {
             transactions = new { total = await transactionQuery.CountAsync(), items = transactions },
             maintenance = new { total = maintenance.Count, items = maintenance.Take(TodayItemLimit) },
-            pantry = new { total = await pantryQuery.CountAsync(), items = pantry },
             goals = new { total = await goalQuery.CountAsync(), items = goals }
         });
     }

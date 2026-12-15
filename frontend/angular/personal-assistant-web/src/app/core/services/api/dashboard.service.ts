@@ -29,7 +29,6 @@ export interface TodayBlock<T> {
 export interface DashboardToday {
   transactions: TodayBlock<{ id: number; description: string; amount: number; type: string; date: string }>
   maintenance: TodayBlock<{ reminderId: number; vehicleName: string; type: string; nextDate: string | null; remainingMileage: number | null; overdue: boolean }>
-  pantry: TodayBlock<{ id: number; name: string; quantity: number; unitType: string; expiresAt: string }>
   goals: TodayBlock<{ id: number; name: string; deadline: string; targetAmount: number; currentAmount: number }>
 }
 

@@ -1,6 +1,6 @@
 # Personal Assistant
 
-A full-stack personal management platform — budget, credit cards, loans, vehicles, books, groceries, pantry, and goals — built as a long-running personal project and now serving as a portfolio piece.
+A full-stack personal management platform — budget, credit cards, loans, vehicles, books, and goals — built as a long-running personal project and now serving as a portfolio piece.
 
 **Live demo:** https://budget-frontend.bluesmoke-64ab0244.centralus.azurecontainerapps.io
 
@@ -87,9 +87,8 @@ Each module below is a vertical slice: EF Core entity → `[Authorize]`-protecte
 | 🏠 **Loans** | Amortization tracking with a real payment ledger (principal/interest/insurance split per payment), plus optional payoff-acceleration goals ("pay this off by X, here's the extra you'd need per month"). |
 | 📚 **Books** | Reading tracker with daily page-progress history and a pace prediction based on the last 7 days. Technical books get an extra "lab task" checklist (for working through exercises alongside the reading). |
 | 🚗 **Vehicles** | Mileage, fuel, and maintenance logs per vehicle, with auto-generated reminders derived from each maintenance entry's "next due" date/mileage. |
-| 🛒 **Grocery & Pantry** | Shopping list with per-supermarket price history (many-to-many item↔supermarket), and a home inventory that tracks what's expiring soon. |
 | 💳 **Credit cards** | Statement PDFs are parsed automatically instead of typed in by hand — see below. |
-| 🔔 **Notifications** | Web Push alerts for expiring pantry items and upcoming vehicle maintenance, deduplicated so you're not pinged twice for the same thing. |
+| 🔔 **Notifications** | Web Push alerts for upcoming vehicle maintenance and overdue transactions, deduplicated so you're not pinged twice for the same thing. |
 | 📊 **Dashboard** | Cross-module summary: income/expense/net balance, spending by category, budget-vs-actual, goal progress, a 6-month trend chart. |
 
 ## Technical highlights

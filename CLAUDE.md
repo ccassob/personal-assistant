@@ -8,7 +8,7 @@ A boilerplate template collection for full-stack web apps. The working templates
 
 ## Personal Assistant Application
 
-A full personal-management app (budget, loans, vehicles, books, grocery, pantry, goals, credit cards) using:
+A full personal-management app (budget, loans, vehicles, books, goals, credit cards) using:
 - **Backend:** `backend/dotnet/personal-assistant-api/` — ASP.NET Core 10 Web API, namespace `PersonalAssistant.Api`, EF Core with SQL Server `(localdb)\MSSQLLocalDB`, database `BudgetApp`
 - **Frontend:** `frontend/angular/personal-assistant-web/` — Angular 21.1 standalone components, lazy-loaded routes, Bootstrap 5.3.8
 
@@ -31,18 +31,13 @@ All user-owned entities carry a `UserId` string (FK to ASP.NET Identity `AspNetU
 | `BookProgress` | BookId (FK, cascade delete), Date (DateOnly), CurrentPage — one row per book per day, upserted via POST `/api/books/{id}/progress` |
 | `BookTask` | BookId (FK), Title, IsDone — lab tasks for Technology books only |
 | `Vehicle` | Name, Make, Model, Year, CurrentMileage, LicensePlate, Color, Notes, UserId |
-| `GroceryCategory` | Name, Color (Bootstrap color name), UserId |
-| `Supermarket` | Name, UserId |
-| `GroceryItem` | Name, Barcode?, Manufacturer?, GroceryCategoryId?, UnitType (Units/Lbs), IsOnList, LastPrice?, LastQuantity?, LastSupermarketId?, UserId; [NotMapped] SupermarketIds: List&lt;int&gt; |
-| `GroceryItemSupermarket` | GroceryItemId (FK, cascade), SupermarketId (FK, cascade) — composite PK, many-to-many join |
-| `GroceryPurchase` | GroceryItemId (FK, cascade), SupermarketId (FK, restrict), PurchasedAt (DateTime), Price, Quantity, UserId |
-| `PantryItem` | GroceryItemId? (FK), Name, Quantity, UnitType (Units/Lbs), PurchasedAt (DateOnly), ExpiresAt? (DateOnly), Notes?, UserId |
 | `LoanPayment` | LoanId (FK), Date (DateOnly), PrincipalAmount, InterestAmount, InsuranceAmount, AdditionalPrincipal, UserId |
 | `VehicleFuel` | VehicleId (FK), Date (DateOnly), PricePerGallon, TotalAmount, Gallons |
 | `VehicleMaintenance` | VehicleId (FK), Date (DateOnly), Mileage, Type, Price, Notes, NextDate? (DateOnly), NextMileage? — powers auto-reminders |
 | `VehicleMileageHistory` | VehicleId (FK), Date (DateOnly), Mileage — one row per vehicle per day, auto-upserted |
 | `VehicleReminder` | VehicleId (FK), Type, Title, IsDone — auto-(re)created from NextDate/NextMileage |
 | `VehicleTodo` | VehicleId (FK), Title, IsDone |
+| `CycleDayLog` | Date (DateOnly), Flow, BreastTenderness (0–3), BasalTemp?, CervicalMucus, LhTest, Intercourse, Notes, UserId — one row per user per day (unique UserId+Date), upserted via PUT `/api/fertility/logs/{date}` |
 | `CreditCard` | Name, LastFourDigits, Color, Notes, CreatedAt, UserId |
 | `CreditCardCategory` | Name, Color, Icon, UserId |
 | `CreditCardCategoryLimit` | CreditCardCategoryId (FK), Month, Year, Amount, UserId |
@@ -123,7 +118,7 @@ Two paths to ship to production (Azure Container Apps):
 
 - `Models/` — EF Core entity classes (one file per entity), plus request/response DTOs for migrated controllers (currently just `CategoryDto`, `CreateCategoryRequest`, `UpdateCategoryRequest`)
 - `Data/PersonalAssistantDbContext.cs` — DbContext; all decimal fields use precision (18,2)
-- `Controllers/` — one controller per entity (24 total) plus `DashboardController`, `AuthController`, and `HealthController`; all entity controllers have `[Authorize]`
+- `Controllers/` — one controller per entity (21 total) plus `DashboardController`, `AuthController`, and `HealthController`; all entity controllers have `[Authorize]`
 - `Services/` — utility services registered without interfaces (`PushNotificationService`, `TextToSpeechService`, `Mp3TaggingService`, `StudyAudioService`, `DocumentIntelligenceService`, `AnthropicClassificationService`), plus the start of a per-entity service layer (`ICategoryService`/`CategoryService`, `Result`/`Result<T>`, `ResultExtensions`) — see "Service layer migration" below. Two exceptions get an interface solely so `CreditCardsController` can be tested against a fake instead of hitting real Azure Storage/Document Intelligence/Claude (see `CreditCardsControllerTests`): `BlobStorageService`/`IBlobStorageService` (other consumers, e.g. `StudyAudioService`, still inject the concrete class) and `StatementExtractionPipeline`/`IStatementExtractionPipeline` (the orchestrator that chains `DocumentIntelligenceService` → `AnthropicClassificationService` — those two underlying services stay interface-free, only the orchestrator has one)
 - `Options/` — strongly-typed config sections bound via `Configure<T>(builder.Configuration.GetSection(...))`: `AzureSpeechOptions` ("AzureSpeech": Region/ApiKey/OutputFormat, used by `TextToSpeechService` for Azure Speech REST TTS), `DocumentIntelligenceOptions`, `AnthropicOptions`, `NotificationOptions`
 - `Program.cs` — registers DbContext, ASP.NET Core Identity (`AddIdentity<IdentityUser, IdentityRole>`), JWT Bearer auth, CORS (only origins in `Cors:AllowedOrigins`, comma-separated; docker env `CORS_ALLOWED_ORIGINS`; same-origin Azure needs none), OpenAPI (dev only)
@@ -145,21 +140,18 @@ Two paths to ship to production (Azure Container Apps):
 | LoansController | `api/loans` | Ordered by Name; GET/POST `/{id}/payments`, PUT/DELETE `/{id}/payments/{paymentId}` — payment ledger, `effectiveBalance` computed as LoanAmount − payments |
 | BooksController | `api/books` | Ordered Reading→Paused→Wishlist→Completed then by Title (in-memory sort); GET `/{id}/progress` returns full BookProgress history; POST `/{id}/progress` upserts today's entry and updates Book.CurrentPage; GET/POST `/{id}/tasks`, PUT/DELETE `/{id}/tasks/{taskId}` — lab task CRUD |
 | VehiclesController | `api/vehicles` | Ordered by Name; nested sub-resources per vehicle: `/maintenance`, `/fuel`, `/mileage-history` (GET only), `/todos`, `/reminders` — maintenance/fuel writes auto-upsert VehicleMileageHistory and regenerate reminders from NextDate/NextMileage |
-| SupermarketsController | `api/supermarkets` | Ordered by Name; DELETE blocked if purchase history exists |
-| GroceryCategoriesController | `api/grocery-categories` | Ordered by Name |
-| GroceryItemsController | `api/grocery-items` | GET: `?onList=true`, `?supermarketId=X`; returns `SupermarketIds` list; PATCH `/{id}/toggle-list`; POST `/{id}/purchase` creates GroceryPurchase + updates LastPrice/LastQuantity/LastSupermarketId + sets IsOnList=false; GET `/purchases` all purchases |
-| PantryController | `api/pantry` | CRUD + PATCH `/{id}/consume`; optionally links to a GroceryItem |
 | TechnologiesController | `api/technologies` | Ordered by Name; GET/GetById merge computed scoring fields (`practiceEarnedPoints`/`practiceTotalPoints`/`theoryEarnedPoints`/`theoryTotalPoints`/`totalScore`/`level`) into the response — `totalScore` is proportional (`round(100 * earned / possible)` over the combined practice+theory pool, not a fixed 70/30 split); nested sub-resources per technology: `/practice-sections`, `/theory-sections` (GET/POST/PUT/DELETE — DELETE cascades its items/questions explicitly in code) and `/practice-items`, `/theory-questions` (GET/POST/PUT/DELETE — POST requires a `sectionId` belonging to that technology and assigns the next `Order`; PUT toggles IsDone/IsMastered and sets/clears CompletedAt/AnsweredAt server-side, and appends a `TechnologyCompletionHistory` row); POST `/import-csv` bulk-imports topics from raw CSV text (`Category,Subcategory,Name,Type,Points`) — creates/reuses practice/theory sections by **Subcategory** name (col 2, e.g. "Fundamentos"), stores **Category** (col 1) as an informative field on the topic, skips rows duplicating an existing (Subcategory, Name) pair, collects per-row errors instead of failing the whole import, and returns `{ imported, skipped, errors }` |
 | TechnologyCategoriesController | `api/technology-categories` | CRUD for `TechnologyCategory` groupings; `Technology.CategoryId` optionally references one |
 | StudyAudioController | `api/technologies/{technologyId}/study-audio` | Nested under a technology; one `StudyAudioSession` per `TechnologyTheorySection` ("session"/track, numbered by section order). GET lists sessions with question counts and status; PUT `/{sectionId}/ssml` upserts user-authored SSML (Status "Draft"); POST `/{sectionId}/generate` synthesizes the MP3 from the saved SSML via `TextToSpeechService` (Azure Speech REST TTS) + `Mp3TaggingService`, uploads it via `BlobStorageService`, and sets Status "Ready"; GET `/{sectionId}/file` streams the MP3; DELETE removes the session row and its blob |
 | CreditCardsController | `api/credit-cards` | CRUD; GET `/spending`; statement pipeline runs synchronously in-request via `IStatementExtractionPipeline` (Document Intelligence OCR → Claude Haiku classification): POST `/{cardId}/statements` uploads PDF to Blob Storage, runs the pipeline, and returns the finished statement (`Status="Processed"` with transactions, or `Status="Failed"` with `ErrorMessage` — always `200 OK`, a pipeline failure is a business result, not an HTTP error) in the same response; POST `/statements/{id}/reprocess` re-downloads the existing blob and reruns the pipeline, replacing transactions idempotently; GET/PUT/DELETE under `/statements/{id}` and `/transactions/{id}` for reviewing extracted rows; POST `/statements/{statementId}/transactions` creates a manual transaction on an existing statement, and PUT `/transactions/{id}` now updates all six fields (Date/Description/Amount/Type/CreditCardCategoryId/Notes, shared `UpsertTransactionRequest` DTO) — both validate (non-empty description, positive amount, `Type` in Expense/Credit, category ownership) and, together with DELETE, recompute the parent statement's `TotalAmount`/`StatementMonth`/`StatementYear` via `RecomputeStatementAggregatesAsync` (a statement can now be `Processed` with 0 transactions, in which case those three fields go to `0`/`null`/`null`) |
+| FertilityController | `api/fertility` | GET/PUT/DELETE `/logs`; GET `/calendar?month=&year=` and `/summary` return per-day states (Period/Fertile/Caution/Safe) predicted by `CyclePredictionService` (calendar + symptoms, conservative: Safe only after confirmed ovulation +3 days or in regular cycles with ≥3 cycles of data) |
 | CreditCardCategoriesController | `api/credit-card-categories` | |
 | CreditCardCategoryLimitsController | `api/credit-card-category-limits` | GET `/year-summary`; POST `/upsert` — mirrors BudgetsController's Limits pattern |
 | AppSettingsController | `api/app-settings` | Singleton; GET auto-creates with defaults; PUT upserts |
 | NotificationsController | `api/notifications` | Web Push (VAPID): GET `/public-key`, POST/DELETE `/subscribe`, POST `/dispatch` sends due notifications and logs to NotificationLog (dedup) |
 | HealthController | `api/health` | Unauthenticated liveness check, used by container/App Service probes. `GET /api/health/ready` (mapped in `Program.cs`) also checks the database; the frontend splash (`WakeUpService`) calls it on load to wake a scaled-to-zero API and paused SQL |
 | DashboardController | `api/dashboard/summary?month=&year=` | Returns totalIncome, totalExpense, netBalance, totalInvested, spendingByCategory, budgetVsActual, goals |
-| DashboardController | `api/dashboard/today?date=yyyy-MM-dd` | Pending items for the dashboard "Today" card: unexecuted transactions and expiring pantry items (≤7 days), open vehicle reminders (≤30 days or ≤500 mileage) and active goals near deadline (≤30 days); 5 items per block plus total |
+| DashboardController | `api/dashboard/today?date=yyyy-MM-dd` | Pending items for the dashboard "Today" card: unexecuted transactions and open vehicle reminders (≤30 days or ≤500 mileage) and active goals near deadline (≤30 days); 5 items per block plus total |
 | DashboardController | `api/dashboard/trend?months=6` | Returns net balance per billing period for the last N months |
 
 **Auth pattern in controllers:** Every entity controller declares `private string CurrentUserId => User.FindFirstValue(ClaimTypes.NameIdentifier)!;` and all DB queries filter by `UserId == CurrentUserId`. On POST/PUT, the controller sets `entity.UserId = CurrentUserId` before saving.
@@ -181,7 +173,7 @@ Two paths to ship to production (Azure Container Apps):
 All components are standalone; routes use `loadComponent` for lazy loading. No NgModules.
 
 **Directory layout:**
-- `views/` — one subfolder per feature: `dashboard`, `transactions`, `categories`, `budgets`, `goals`, `recurring-transactions`, `accounts`, `loans`, `books`, `vehicles`, `grocery`, `pantry`, `credit-cards`, `credit-card-categories`, `credit-card-category-limits`, `technologies`, `technology-dashboard`, `technology-categories`, `technology-audio`, `settings`, `change-password`, `security-activity`, `auth`
+- `views/` — one subfolder per feature: `dashboard`, `transactions`, `categories`, `budgets`, `goals`, `recurring-transactions`, `accounts`, `loans`, `books`, `vehicles`, `credit-cards`, `credit-card-categories`, `credit-card-category-limits`, `technologies`, `technology-dashboard`, `technology-categories`, `technology-audio`, `settings`, `change-password`, `security-activity`, `auth`
 - `layouts/` — `MainLayout` (root shell with `<router-outlet>`), `VerticalLayout` (sidebar + topbar + content + footer), `Sidenav`, `Topbar`, `Footer`
 - `core/services/api/` — one service per entity plus `DashboardService`; all use `HttpClient` with `API_BASE` from `constants/index.ts` (resolved from the active environment file — see Docker section above)
 - `core/services/auth.service.ts` — JWT stored in `localStorage` under `personal_assistant_token`; exposes `login()`, `register()`, `logout()`, `isLoggedIn`, `userEmail`, `userName`

@@ -787,136 +787,6 @@ namespace PersonalAssistant.Api.Migrations
                     b.ToTable("Goals");
                 });
 
-            modelBuilder.Entity("PersonalAssistant.Api.Models.GroceryCategory", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<string>("Color")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("UserId")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.HasKey("Id");
-
-                    b.ToTable("GroceryCategories");
-                });
-
-            modelBuilder.Entity("PersonalAssistant.Api.Models.GroceryItem", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<string>("Barcode")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<int?>("GroceryCategoryId")
-                        .HasColumnType("int");
-
-                    b.Property<bool>("IsOnList")
-                        .HasColumnType("bit");
-
-                    b.Property<decimal?>("LastPrice")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<decimal?>("LastQuantity")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<int?>("LastSupermarketId")
-                        .HasColumnType("int");
-
-                    b.Property<string>("Manufacturer")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("UnitType")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("UserId")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("GroceryCategoryId");
-
-                    b.HasIndex("LastSupermarketId");
-
-                    b.ToTable("GroceryItems");
-                });
-
-            modelBuilder.Entity("PersonalAssistant.Api.Models.GroceryItemSupermarket", b =>
-                {
-                    b.Property<int>("GroceryItemId")
-                        .HasColumnType("int");
-
-                    b.Property<int>("SupermarketId")
-                        .HasColumnType("int");
-
-                    b.HasKey("GroceryItemId", "SupermarketId");
-
-                    b.HasIndex("SupermarketId");
-
-                    b.ToTable("GroceryItemSupermarkets");
-                });
-
-            modelBuilder.Entity("PersonalAssistant.Api.Models.GroceryPurchase", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<int>("GroceryItemId")
-                        .HasColumnType("int");
-
-                    b.Property<decimal>("Price")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<DateTime>("PurchasedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<decimal>("Quantity")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<int>("SupermarketId")
-                        .HasColumnType("int");
-
-                    b.Property<string>("UserId")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("GroceryItemId");
-
-                    b.HasIndex("SupermarketId");
-
-                    b.ToTable("GroceryPurchases");
-                });
-
             modelBuilder.Entity("PersonalAssistant.Api.Models.Loan", b =>
                 {
                     b.Property<int>("Id")
@@ -1038,49 +908,6 @@ namespace PersonalAssistant.Api.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("NotificationLogs");
-                });
-
-            modelBuilder.Entity("PersonalAssistant.Api.Models.PantryItem", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<DateOnly?>("ExpiresAt")
-                        .HasColumnType("date");
-
-                    b.Property<int?>("GroceryItemId")
-                        .HasColumnType("int");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("Notes")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<DateOnly>("PurchasedAt")
-                        .HasColumnType("date");
-
-                    b.Property<decimal>("Quantity")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<string>("UnitType")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("UserId")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("GroceryItemId");
-
-                    b.ToTable("PantryItems");
                 });
 
             modelBuilder.Entity("PersonalAssistant.Api.Models.PushSubscription", b =>
@@ -1254,27 +1081,6 @@ namespace PersonalAssistant.Api.Migrations
                     b.HasIndex("TechnologyId");
 
                     b.ToTable("StudyAudioSessions");
-                });
-
-            modelBuilder.Entity("PersonalAssistant.Api.Models.Supermarket", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("UserId")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.HasKey("Id");
-
-                    b.ToTable("Supermarkets");
                 });
 
             modelBuilder.Entity("PersonalAssistant.Api.Models.Technology", b =>
@@ -1881,49 +1687,6 @@ namespace PersonalAssistant.Api.Migrations
                     b.Navigation("CreditCardCategory");
                 });
 
-            modelBuilder.Entity("PersonalAssistant.Api.Models.GroceryItem", b =>
-                {
-                    b.HasOne("PersonalAssistant.Api.Models.GroceryCategory", null)
-                        .WithMany()
-                        .HasForeignKey("GroceryCategoryId")
-                        .OnDelete(DeleteBehavior.SetNull);
-
-                    b.HasOne("PersonalAssistant.Api.Models.Supermarket", null)
-                        .WithMany()
-                        .HasForeignKey("LastSupermarketId")
-                        .OnDelete(DeleteBehavior.SetNull);
-                });
-
-            modelBuilder.Entity("PersonalAssistant.Api.Models.GroceryItemSupermarket", b =>
-                {
-                    b.HasOne("PersonalAssistant.Api.Models.GroceryItem", null)
-                        .WithMany()
-                        .HasForeignKey("GroceryItemId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.HasOne("PersonalAssistant.Api.Models.Supermarket", null)
-                        .WithMany()
-                        .HasForeignKey("SupermarketId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-                });
-
-            modelBuilder.Entity("PersonalAssistant.Api.Models.GroceryPurchase", b =>
-                {
-                    b.HasOne("PersonalAssistant.Api.Models.GroceryItem", null)
-                        .WithMany()
-                        .HasForeignKey("GroceryItemId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.HasOne("PersonalAssistant.Api.Models.Supermarket", null)
-                        .WithMany()
-                        .HasForeignKey("SupermarketId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-                });
-
             modelBuilder.Entity("PersonalAssistant.Api.Models.LoanPayment", b =>
                 {
                     b.HasOne("PersonalAssistant.Api.Models.Loan", "Loan")
@@ -1933,14 +1696,6 @@ namespace PersonalAssistant.Api.Migrations
                         .IsRequired();
 
                     b.Navigation("Loan");
-                });
-
-            modelBuilder.Entity("PersonalAssistant.Api.Models.PantryItem", b =>
-                {
-                    b.HasOne("PersonalAssistant.Api.Models.GroceryItem", null)
-                        .WithMany()
-                        .HasForeignKey("GroceryItemId")
-                        .OnDelete(DeleteBehavior.SetNull);
                 });
 
             modelBuilder.Entity("PersonalAssistant.Api.Models.RecurringTransaction", b =>

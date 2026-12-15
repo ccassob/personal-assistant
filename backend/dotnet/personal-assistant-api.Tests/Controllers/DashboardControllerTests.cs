@@ -398,12 +398,8 @@ public class DashboardControllerTests : IClassFixture<PersonalAssistantApiFactor
     }
 
     [Fact]
-    public async Task Today_ReturnsExpiringPantryItems_AndGoalsNearDeadline()
+    public async Task Today_ReturnsGoalsNearDeadline()
     {
-        var milk = _factory.Seed(new PantryItem { Name = "Milk", ExpiresAt = Day("2026-05-17"), UserId = TestAuthHandler.UserId });
-        _factory.Seed(new PantryItem { Name = "Rice", ExpiresAt = Day("2026-05-18"), UserId = TestAuthHandler.UserId });
-        _factory.Seed(new PantryItem { Name = "Salt", UserId = TestAuthHandler.UserId });
-        _factory.Seed(new PantryItem { Name = "Egg", ExpiresAt = Day("2026-05-10"), UserId = OtherUserId });
         var goal = _factory.Seed(new Goal { Name = "Near", Status = "Active", Deadline = Day("2026-06-09"), UserId = TestAuthHandler.UserId });
         _factory.Seed(new Goal { Name = "Far", Status = "Active", Deadline = Day("2026-06-10"), UserId = TestAuthHandler.UserId });
         _factory.Seed(new Goal { Name = "Paused", Status = "Paused", Deadline = Day("2026-05-11"), UserId = TestAuthHandler.UserId });
@@ -411,7 +407,6 @@ public class DashboardControllerTests : IClassFixture<PersonalAssistantApiFactor
 
         var json = await GetJson(TodayUrl);
 
-        Ids(json, "pantry").Should().Equal(milk);
         Ids(json, "goals").Should().Equal(goal);
     }
 

@@ -32,8 +32,6 @@ export const menuItems: MenuItemType[] = [
   { slug: 'vehicles', label: 'Vehicles', icon: 'car', url: '/vehicles' },
   { slug: 'books', label: 'Books', icon: 'book', url: '/books' },
   { slug: 'accounts', label: 'Accounts', icon: 'wallet', url: '/accounts' },
-  { slug: 'grocery', label: 'Grocery', icon: 'shopping-cart', url: '/grocery' },
-  { slug: 'pantry', label: 'Pantry', icon: 'fridge', url: '/pantry' },
   { slug: 'technologies', label: 'Tech Mastery', icon: 'cpu', url: '/technologies' },
   { slug: 'fertility', label: 'Fertilidad', icon: 'calendar-heart', url: '/fertility' },
   { slug: 'settings', label: 'Settings', icon: 'settings', url: '/settings' },
