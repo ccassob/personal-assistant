@@ -111,3 +111,31 @@ GET {{personal_assistant_api_HostAddress}}/api/fertility/summary
 Authorization: Bearer {{token}}
 
 ###
+
+
+### Knowledge map: graph (nodes with mastery, links, next recommended)
+GET {{personal_assistant_api_HostAddress}}/api/knowledge/graph
+Authorization: Bearer {{token}}
+
+### Knowledge map: create node
+POST {{personal_assistant_api_HostAddress}}/api/knowledge/nodes
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{ "name": "Distributed systems", "color": "#0d6efd", "parentId": null }
+
+### Knowledge map: link two nodes (Prerequisite | Related)
+POST {{personal_assistant_api_HostAddress}}/api/knowledge/links
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{ "fromNodeId": 1, "toNodeId": 2, "type": "Prerequisite" }
+
+### Knowledge map: import items
+POST {{personal_assistant_api_HostAddress}}/api/knowledge/nodes/1/import-csv
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{ "csv": "Title,Kind,Points,Url\nRead the Raft paper,Read,3,https://raft.github.io/raft.pdf" }
+
+###

@@ -33,6 +33,7 @@ export const menuItems: MenuItemType[] = [
   { slug: 'books', label: 'Books', icon: 'book', url: '/books' },
   { slug: 'accounts', label: 'Accounts', icon: 'wallet', url: '/accounts' },
   { slug: 'technologies', label: 'Tech Mastery', icon: 'cpu', url: '/technologies' },
+  { slug: 'knowledge-map', label: 'Knowledge Map', icon: 'topology-star-3', url: '/knowledge-map' },
   { slug: 'fertility', label: 'Fertilidad', icon: 'calendar-heart', url: '/fertility' },
   { slug: 'settings', label: 'Settings', icon: 'settings', url: '/settings' },
   { slug: 'change-password', label: 'Change Password', icon: 'lock', url: '/change-password' },

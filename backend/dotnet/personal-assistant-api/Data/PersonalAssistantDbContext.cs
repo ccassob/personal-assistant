@@ -44,6 +44,9 @@ public class PersonalAssistantDbContext(DbContextOptions<PersonalAssistantDbCont
     public DbSet<StudyAudioSession> StudyAudioSessions => Set<StudyAudioSession>();
     public DbSet<TechnologyCompletionHistory> TechnologyCompletionHistories => Set<TechnologyCompletionHistory>();
     public DbSet<CycleDayLog> CycleDayLogs => Set<CycleDayLog>();
+    public DbSet<KnowledgeNode> KnowledgeNodes => Set<KnowledgeNode>();
+    public DbSet<KnowledgeLink> KnowledgeLinks => Set<KnowledgeLink>();
+    public DbSet<KnowledgeItem> KnowledgeItems => Set<KnowledgeItem>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -194,5 +197,39 @@ public class PersonalAssistantDbContext(DbContextOptions<PersonalAssistantDbCont
             .HasOne<Technology>().WithMany()
             .HasForeignKey(h => h.TechnologyId)
             .OnDelete(DeleteBehavior.Cascade);
+
+        // Knowledge map: SQL Server rejects multiple cascade paths, so the self reference and the
+        // links use NoAction and KnowledgeMapController cleans them up.
+        modelBuilder.Entity<KnowledgeNode>(entity =>
+        {
+            entity.Property(n => n.Name).HasMaxLength(150);
+            entity.Property(n => n.Color).HasMaxLength(20);
+            entity.Property(n => n.Icon).HasMaxLength(60);
+            entity.HasIndex(n => n.UserId);
+            entity.HasOne<KnowledgeNode>().WithMany()
+                .HasForeignKey(n => n.ParentId)
+                .OnDelete(DeleteBehavior.NoAction);
+        });
+        modelBuilder.Entity<KnowledgeLink>(entity =>
+        {
+            entity.Property(l => l.Type).HasMaxLength(20);
+            entity.HasIndex(l => l.UserId);
+            entity.HasIndex(l => new { l.FromNodeId, l.ToNodeId, l.Type }).IsUnique();
+            entity.HasOne<KnowledgeNode>().WithMany()
+                .HasForeignKey(l => l.FromNodeId)
+                .OnDelete(DeleteBehavior.NoAction);
+            entity.HasOne<KnowledgeNode>().WithMany()
+                .HasForeignKey(l => l.ToNodeId)
+                .OnDelete(DeleteBehavior.NoAction);
+        });
+        modelBuilder.Entity<KnowledgeItem>(entity =>
+        {
+            entity.Property(i => i.Title).HasMaxLength(300);
+            entity.Property(i => i.Kind).HasMaxLength(20);
+            entity.Property(i => i.Url).HasMaxLength(500);
+            entity.HasOne<KnowledgeNode>().WithMany()
+                .HasForeignKey(i => i.NodeId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
     }
 }
