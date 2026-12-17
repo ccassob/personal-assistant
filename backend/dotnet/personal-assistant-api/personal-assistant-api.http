@@ -138,4 +138,11 @@ Authorization: Bearer {{token}}
 
 { "csv": "Title,Kind,Points,Url\nRead the Raft paper,Read,3,https://raft.github.io/raft.pdf" }
 
+### Assistant chatbot
+POST {{personal_assistant_api_HostAddress}}/api/assistant/chat
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{ "messages": [{ "role": "user", "content": "¿En qué gasté más este mes?" }], "today": "2026-12-17" }
+
 ###

@@ -28,6 +28,7 @@ export const routes: Routes = [
       { path: 'technology-dashboard', loadComponent: () => import('./views/technology-dashboard/technology-dashboard').then(m => m.TechnologyDashboard), data: { title: 'Tech Dashboard' } },
       { path: 'technology-categories', loadComponent: () => import('./views/technology-categories/technology-categories').then(m => m.TechnologyCategories), data: { title: 'Categorías de Tecnología' } },
       { path: 'technology-audio', loadComponent: () => import('./views/technology-audio/technology-audio').then(m => m.TechnologyAudio), data: { title: 'Audios de estudio' } },
+      { path: 'assistant', loadComponent: () => import('./views/assistant/assistant').then(m => m.Assistant), data: { title: 'Asistente' } },
       { path: 'knowledge-map', loadComponent: () => import('./views/knowledge-map/knowledge-map').then(m => m.KnowledgeMap), data: { title: 'Knowledge Map' } },
       { path: 'fertility', loadComponent: () => import('./views/fertility/fertility').then(m => m.Fertility), data: { title: 'Fertilidad' } },
       { path: 'change-password', loadComponent: () => import('./views/change-password/change-password').then(m => m.ChangePassword), data: { title: 'Change Password' } },

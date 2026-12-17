@@ -1,4 +1,6 @@
+using System.Security.Claims;
 using System.Text;
+using System.Threading.RateLimiting;
 using PersonalAssistant.Api.Data;
 using PersonalAssistant.Api.HealthChecks;
 using PersonalAssistant.Api.Options;
@@ -7,6 +9,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Cors.Infrastructure;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 
@@ -68,6 +71,7 @@ builder.Services.Configure<NotificationOptions>(builder.Configuration.GetSection
 builder.Services.Configure<AzureSpeechOptions>(builder.Configuration.GetSection("AzureSpeech"));
 builder.Services.Configure<DocumentIntelligenceOptions>(builder.Configuration.GetSection("DocumentIntelligence"));
 builder.Services.Configure<AnthropicOptions>(builder.Configuration.GetSection("Anthropic"));
+builder.Services.Configure<AssistantOptions>(builder.Configuration.GetSection("Assistant"));
 builder.Services.Configure<GoogleAuthOptions>(builder.Configuration.GetSection("GoogleAuth"));
 builder.Services.AddScoped<IGoogleTokenValidator, GoogleTokenValidator>();
 builder.Services.Configure<AuthOptions>(builder.Configuration.GetSection("Auth"));
@@ -85,6 +89,27 @@ builder.Services.AddScoped<KnowledgeMapService>();
 builder.Services.AddScoped<DocumentIntelligenceService>();
 builder.Services.AddScoped<AnthropicClassificationService>();
 builder.Services.AddScoped<IStatementExtractionPipeline, StatementExtractionPipeline>();
+builder.Services.AddSingleton<IAssistantChatModel, AzureOpenAiChatModel>();
+builder.Services.AddScoped<AssistantContextBuilder>();
+builder.Services.AddScoped<AssistantService>();
+
+// Each model call costs money: cap the chatbot per user.
+builder.Services.AddRateLimiter(limiter =>
+{
+    limiter.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    limiter.AddPolicy("assistant", httpContext =>
+    {
+        var perMinute = httpContext.RequestServices.GetRequiredService<Microsoft.Extensions.Options.IOptions<AssistantOptions>>().Value.RequestsPerMinute;
+        var userId = httpContext.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "anonymous";
+
+        return RateLimitPartition.GetFixedWindowLimiter(userId, _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = perMinute,
+            Window = TimeSpan.FromMinutes(1),
+            QueueLimit = 0
+        });
+    });
+});
 builder.Services.AddHttpClient();
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
@@ -107,6 +132,7 @@ if (app.Environment.IsDevelopment())
 app.UseCors();
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseRateLimiter();
 app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false });
 app.MapHealthChecks("/health/ready", new HealthCheckOptions { Predicate = check => check.Tags.Contains("ready") });
 // Same check under /api/ so the browser reaches it through the nginx proxy to wake the API and database.
