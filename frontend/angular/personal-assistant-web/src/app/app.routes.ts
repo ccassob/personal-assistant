@@ -31,6 +31,7 @@ export const routes: Routes = [
       { path: 'assistant', loadComponent: () => import('./views/assistant/assistant').then(m => m.Assistant), data: { title: 'Asistente' } },
       { path: 'knowledge-map', loadComponent: () => import('./views/knowledge-map/knowledge-map').then(m => m.KnowledgeMap), data: { title: 'Knowledge Map' } },
       { path: 'fertility', loadComponent: () => import('./views/fertility/fertility').then(m => m.Fertility), data: { title: 'Fertilidad' } },
+      { path: 'workouts', loadComponent: () => import('./views/workouts/workouts').then(m => m.Workouts), data: { title: 'Entrenamientos' } },
       { path: 'change-password', loadComponent: () => import('./views/change-password/change-password').then(m => m.ChangePassword), data: { title: 'Change Password' } },
       { path: 'security-activity', loadComponent: () => import('./views/security-activity/security-activity').then(m => m.SecurityActivity), data: { title: 'Security Activity' } },
       { path: 'settings', loadComponent: () => import('./views/settings/settings').then(m => m.Settings), data: { title: 'Settings' } },

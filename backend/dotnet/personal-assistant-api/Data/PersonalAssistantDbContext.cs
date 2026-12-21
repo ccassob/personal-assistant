@@ -47,6 +47,9 @@ public class PersonalAssistantDbContext(DbContextOptions<PersonalAssistantDbCont
     public DbSet<KnowledgeNode> KnowledgeNodes => Set<KnowledgeNode>();
     public DbSet<KnowledgeLink> KnowledgeLinks => Set<KnowledgeLink>();
     public DbSet<KnowledgeItem> KnowledgeItems => Set<KnowledgeItem>();
+    public DbSet<WorkoutSession> WorkoutSessions => Set<WorkoutSession>();
+    public DbSet<DailyCheckIn> DailyCheckIns => Set<DailyCheckIn>();
+    public DbSet<WorkoutSet> WorkoutSets => Set<WorkoutSet>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -71,6 +74,24 @@ public class PersonalAssistantDbContext(DbContextOptions<PersonalAssistantDbCont
             entity.Property(e => e.LhTest).HasMaxLength(20);
             entity.Property(e => e.Intercourse).HasMaxLength(20);
             entity.Property(e => e.Notes).HasMaxLength(500);
+            entity.HasIndex(e => new { e.UserId, e.Date }).IsUnique();
+        });
+        modelBuilder.Entity<WorkoutSession>(entity =>
+        {
+            entity.Property(e => e.Type).HasMaxLength(20);
+            entity.Property(e => e.MuscleGroups).HasMaxLength(100);
+            entity.Property(e => e.Notes).HasMaxLength(500);
+            entity.HasIndex(e => new { e.UserId, e.Date });
+        });
+        modelBuilder.Entity<WorkoutSet>(entity =>
+        {
+            entity.Property(e => e.Exercise).HasMaxLength(80);
+            entity.Property(e => e.Unit).HasMaxLength(2);
+            entity.Property(e => e.Weight).HasPrecision(7, 2);
+        });
+        modelBuilder.Entity<DailyCheckIn>(entity =>
+        {
+            entity.Property(e => e.SleepHours).HasPrecision(4, 2);
             entity.HasIndex(e => new { e.UserId, e.Date }).IsUnique();
         });
         modelBuilder.Entity<Transaction>().Property(t => t.Amount).HasPrecision(18, 2);

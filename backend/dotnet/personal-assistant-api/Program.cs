@@ -86,6 +86,7 @@ builder.Services.AddScoped<StudyAudioService>();
 builder.Services.AddScoped<ICategoryService, CategoryService>();
 builder.Services.AddScoped<CyclePredictionService>();
 builder.Services.AddScoped<KnowledgeMapService>();
+builder.Services.AddScoped<ReadinessScoreService>();
 builder.Services.AddScoped<DocumentIntelligenceService>();
 builder.Services.AddScoped<AnthropicClassificationService>();
 builder.Services.AddScoped<IStatementExtractionPipeline, StatementExtractionPipeline>();

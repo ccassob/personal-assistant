@@ -3,6 +3,7 @@ import { Component, CUSTOM_ELEMENTS_SCHEMA, OnInit } from '@angular/core'
 import { RouterLink } from '@angular/router'
 import { AppSettingsService } from '../../core/services/api/app-settings.service'
 import { DashboardService, DashboardToday } from '../../core/services/api/dashboard.service'
+import { Readiness, READINESS_LEVELS, WorkoutService } from '../../core/services/api/workout.service'
 
 interface TodayRow {
   label: string
@@ -28,6 +29,12 @@ interface TodaySection {
     <div class="card mb-3">
       <div class="card-header"><h5 class="card-title mb-0">Today</h5></div>
       <div class="card-body">
+        @if (readiness) {
+          <a routerLink="/workouts" class="d-flex align-items-center gap-2 mb-3 text-reset">
+            <span class="badge fs-6" [style.background-color]="levels[readiness.level].color">{{ readiness.score ?? '—' }}</span>
+            <span><strong>Entrenamiento:</strong> {{ levels[readiness.level].label }}</span>
+          </a>
+        }
         @if (loading) {
           <p class="text-muted text-center mb-0">Loading...</p>
         } @else if (failed) {
@@ -77,6 +84,8 @@ interface TodaySection {
 })
 export class TodayCard implements OnInit {
   readonly today = localDate(new Date())
+  readonly levels = READINESS_LEVELS
+  readiness: Readiness | null = null
   sections: TodaySection[] = []
   loading = true
   failed = false
@@ -87,6 +96,7 @@ export class TodayCard implements OnInit {
     private dashboard: DashboardService,
     private settings: AppSettingsService,
     private decimal: DecimalPipe,
+    private workouts: WorkoutService,
   ) {}
 
   ngOnInit() {
@@ -94,6 +104,7 @@ export class TodayCard implements OnInit {
       this.pastColor = s.pastColor
       this.todayColor = s.todayColor
     })
+    this.workouts.getReadiness(this.today).subscribe(r => this.readiness = r)
     this.load()
   }
 

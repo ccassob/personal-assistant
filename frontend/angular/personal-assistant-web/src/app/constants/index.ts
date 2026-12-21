@@ -36,6 +36,7 @@ export const menuItems: MenuItemType[] = [
   { slug: 'assistant', label: 'Asistente', icon: 'message-chatbot', url: '/assistant' },
   { slug: 'knowledge-map', label: 'Knowledge Map', icon: 'topology-star-3', url: '/knowledge-map' },
   { slug: 'fertility', label: 'Fertilidad', icon: 'calendar-heart', url: '/fertility' },
+  { slug: 'workouts', label: 'Entrenamientos', icon: 'barbell', url: '/workouts' },
   { slug: 'settings', label: 'Settings', icon: 'settings', url: '/settings' },
   { slug: 'change-password', label: 'Change Password', icon: 'lock', url: '/change-password' },
   { slug: 'security-activity', label: 'Security Activity', icon: 'shield-lock', url: '/security-activity' },
